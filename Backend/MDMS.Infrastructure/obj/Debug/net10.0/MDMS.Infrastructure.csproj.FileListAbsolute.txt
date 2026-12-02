@@ -1,0 +1,17 @@
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Infrastructure.deps.json
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Infrastructure.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Infrastructure.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.AssemblyInfoInputs.cache
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.AssemblyInfo.cs
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.csproj.CoreCompileInputs.cache
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\refint\MDMS.Infrastructure.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\ref\MDMS.Infrastructure.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Application.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Domain.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Domain.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Application.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.csproj.AssemblyReference.cache
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Inf.77F00232.Up2Date

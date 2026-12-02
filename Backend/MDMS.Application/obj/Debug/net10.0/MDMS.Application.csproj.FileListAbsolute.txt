@@ -1,0 +1,15 @@
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Application.deps.json
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Application.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Application.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.GeneratedMSBuildEditorConfig.editorconfig
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.AssemblyInfoInputs.cache
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.AssemblyInfo.cs
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.csproj.CoreCompileInputs.cache
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\refint\MDMS.Application.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\ref\MDMS.Application.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Domain.dll
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Domain.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.csproj.AssemblyReference.cache
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.App.FBA9AA4A.Up2Date
