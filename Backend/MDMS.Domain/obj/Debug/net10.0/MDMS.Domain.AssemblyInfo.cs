@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MDMS.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+cc8d95bbd62b58af1792248c277094c287c287c3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a0f901f54fc5e37ce7a481fafc88f0da5ab387a8")]
 [assembly: System.Reflection.AssemblyProductAttribute("MDMS.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MDMS.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
