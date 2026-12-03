@@ -183,3 +183,4 @@ D:\Training\.NET\Project\MDMS\Backend\MDMS.API\bin\Debug\net10.0\MDMS.Infrastruc
 D:\Training\.NET\Project\MDMS\Backend\MDMS.API\bin\Debug\net10.0\MDMS.Application.pdb
 D:\Training\.NET\Project\MDMS\Backend\MDMS.API\bin\Debug\net10.0\MDMS.Infrastructure.pdb
 D:\Training\.NET\Project\MDMS\Backend\MDMS.API\bin\Debug\net10.0\MDMS.Domain.pdb
+D:\Training\.NET\Project\MDMS\Backend\MDMS.API\obj\Debug\net10.0\MDMS.API.sourcelink.json

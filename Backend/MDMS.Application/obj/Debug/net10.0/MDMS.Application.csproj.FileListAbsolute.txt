@@ -13,3 +13,4 @@ D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Do
 D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\bin\Debug\net10.0\MDMS.Domain.pdb
 D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.csproj.AssemblyReference.cache
 D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.App.FBA9AA4A.Up2Date
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Application\obj\Debug\net10.0\MDMS.Application.sourcelink.json

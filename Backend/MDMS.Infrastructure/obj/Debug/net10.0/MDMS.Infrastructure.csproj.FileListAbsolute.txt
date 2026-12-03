@@ -15,3 +15,4 @@ D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS
 D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\bin\Debug\net10.0\MDMS.Application.pdb
 D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.csproj.AssemblyReference.cache
 D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Inf.77F00232.Up2Date
+D:\Training\.NET\Project\MDMS\Backend\MDMS.Infrastructure\obj\Debug\net10.0\MDMS.Infrastructure.sourcelink.json

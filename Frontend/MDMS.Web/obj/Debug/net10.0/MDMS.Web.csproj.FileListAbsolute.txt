@@ -95,3 +95,4 @@ D:\Training\.NET\Project\MDMS\Frontend\MDMS.Web\obj\Debug\net10.0\refint\MDMS.We
 D:\Training\.NET\Project\MDMS\Frontend\MDMS.Web\obj\Debug\net10.0\MDMS.Web.pdb
 D:\Training\.NET\Project\MDMS\Frontend\MDMS.Web\obj\Debug\net10.0\MDMS.Web.genruntimeconfig.cache
 D:\Training\.NET\Project\MDMS\Frontend\MDMS.Web\obj\Debug\net10.0\ref\MDMS.Web.dll
+D:\Training\.NET\Project\MDMS\Frontend\MDMS.Web\obj\Debug\net10.0\MDMS.Web.sourcelink.json
