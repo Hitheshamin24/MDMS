@@ -142,5 +142,295 @@ public static class DatabaseSeeder
             await context.MeterReadings.AddRangeAsync(readings);
             await context.SaveChangesAsync();
         }
+        // Generate 12 months of billing history
+        if (!await context.Bills.AnyAsync())
+        {
+            var meters = await context.Meters
+                .Include(m => m.Customer)
+                .ToListAsync();
+
+            var bills = new List<Bill>();
+            var random = new Random(100);
+
+            for (int month = 11; month >= 0; month--)
+            {
+                var billingMonth = new DateTime(
+                DateTime.UtcNow.Year,
+                DateTime.UtcNow.Month,
+                1,
+                0, 0, 0,
+                DateTimeKind.Utc
+                ).AddMonths(-month);
+
+                foreach (var meter in meters)
+                {
+                    decimal consumption = random.Next(100, 301);
+                    decimal ratePerUnit = 6.5m;
+                    decimal amount = consumption * ratePerUnit;
+
+                    var dueDate = billingMonth.AddMonths(1).AddDays(14);
+
+                    var status = month >= 2
+                        ? BillStatus.Paid
+                        : BillStatus.Pending;
+
+                    if (dueDate < DateTime.UtcNow.Date &&
+                        status == BillStatus.Pending)
+                    {
+                        status = BillStatus.Overdue;
+                    }
+
+                    bills.Add(new Bill
+                    {
+                        CustomerId = meter.CustomerId,
+                        MeterId = meter.Id,
+                        BillingMonth = billingMonth,
+                        Amount = Math.Round(amount, 2),
+                        DueDate = dueDate,
+                        Status = status
+                    });
+                }
+            }
+
+            await context.Bills.AddRangeAsync(bills);
+            await context.SaveChangesAsync();
+        }
+
+
+        if (!await context.BillDays.AnyAsync())
+        {
+            var bills = await context.Bills.ToListAsync();
+            var billDays = new List<BillDay>();
+
+            foreach (var bill in bills)
+            {
+                var startDate = bill.BillingMonth;
+                var endDate = startDate.AddMonths(1);
+
+                var readings = await context.MeterReadings
+                    .Where(r =>
+                        r.MeterId == bill.MeterId &&
+                        r.ReadingTimeStamp >= startDate &&
+                        r.ReadingTimeStamp < endDate)
+                    .OrderBy(r => r.ReadingTimeStamp)
+                    .ToListAsync();
+
+                var dailyReadings = readings
+                    .GroupBy(r => r.ReadingTimeStamp.Date)
+                    .Select(g => g.OrderByDescending(r => r.ReadingTimeStamp).First())
+                    .OrderBy(r => r.ReadingTimeStamp)
+                    .ToList();
+
+                decimal? previousReading = null;
+
+                foreach (var reading in dailyReadings)
+                {
+                    var consumption = previousReading.HasValue
+                        ? Math.Max(0, reading.ReadingValue - previousReading.Value)
+                        : 0;
+
+                    billDays.Add(new BillDay
+                    {
+                        BillId = bill.Id,
+                        ReadingDate = DateTime.SpecifyKind(
+                            reading.ReadingTimeStamp.Date,
+                            DateTimeKind.Utc
+                        ),
+                        ReadingValue = reading.ReadingValue,
+                        Consumption = consumption,
+                        Cost = consumption * 6.5m
+                    });
+
+                    previousReading = reading.ReadingValue;
+                }
+            }
+
+            await context.BillDays.AddRangeAsync(billDays);
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.Alerts.AnyAsync())
+        {
+            var zones = await context.Zones
+                .Include(z => z.Users)
+                .ToListAsync();
+
+            var meters = await context.Meters
+                .Include(m => m.Customer)
+                .ToListAsync();
+
+            var alerts = new List<Alert>();
+
+            var alertTypes = Enum.GetValues<AlertType>();
+            var severities = Enum.GetValues<AlertSeverity>();
+            var statuses = Enum.GetValues<AlertStatus>();
+
+            for (int i = 0; i < 20; i++)
+            {
+                var zone = zones[i % zones.Count];
+
+                var zoneMeters = meters
+                    .Where(m => m.ZoneId == zone.Id)
+                    .ToList();
+
+                var meter = zoneMeters[i % zoneMeters.Count];
+
+                alerts.Add(new Alert
+                {
+                    ZoneId = zone.Id,
+                    MeterId = meter.Id,
+                    CustomerId = meter.CustomerId,
+                    Type = alertTypes[i % alertTypes.Length],
+                    Severity = severities[i % severities.Length],
+                    Status = statuses[i % statuses.Length]
+                });
+            }
+
+            await context.Alerts.AddRangeAsync(alerts);
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.Notifications.AnyAsync())
+        {
+            var users = await context.Users
+                .ToListAsync();
+
+            var notifications = new List<Notification>();
+
+            var notificationTypes = Enum.GetValues<NotificationType>();
+
+            var titles = new[]
+            {
+        "High Consumption Alert",
+        "Monthly Bill Generated",
+        "Meter Reading Updated",
+        "Maintenance Notice",
+        "Account Information"
+    };
+
+            var messages = new[]
+            {
+        "Your electricity consumption is higher than usual.",
+        "Your monthly electricity bill is now available.",
+        "Your latest meter reading has been recorded.",
+        "Scheduled maintenance may affect your service.",
+        "Your account information has been updated."
+    };
+
+            for (int i = 0; i < 20; i++)
+            {
+                var user = users[i % users.Count];
+
+                notifications.Add(new Notification
+                {
+                    UserId = user.Id,
+                    Title = titles[i % titles.Length],
+                    Message = messages[i % messages.Length],
+                    Type = notificationTypes[i % notificationTypes.Length],
+                    IsRead = i % 3 == 0
+                });
+            }
+
+            await context.Notifications.AddRangeAsync(notifications);
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.AuditLogs.AnyAsync())
+        {
+            var users = await context.Users.ToListAsync();
+
+            var actions = new[]
+            {
+        "UserViewed",
+        "MeterViewed",
+        "BillViewed",
+        "AlertViewed",
+        "ZoneViewed",
+        "SettingsViewed"
+    };
+
+            var resources = new[]
+            {
+        "User",
+        "Meter",
+        "Bill",
+        "Alert",
+        "Zone",
+        "Settings"
+    };
+
+            var auditLogs = new List<AuditLog>();
+
+            for (int i = 0; i < 30; i++)
+            {
+                var user = users[i % users.Count];
+
+                auditLogs.Add(new AuditLog
+                {
+                    UserId = user.Id,
+                    Action = actions[i % actions.Length],
+                    Resource = resources[i % resources.Length],
+                    Status = "Success"
+                });
+            }
+
+            await context.AuditLogs.AddRangeAsync(auditLogs);
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.ZoneSettings.AnyAsync())
+        {
+            var zones = await context.Zones.ToListAsync();
+
+            var zoneSettings = zones.Select(zone => new ZoneSettings
+            {
+                ZoneId = zone.Id,
+                HighConsumptionThreshold = 300m,
+                LowConsumptionThreshold = 20m,
+                AbnormalReadingFrequencyMinutes = 60,
+                InactiveMeterDurationDays = 30,
+                EmailNotificationsEnabled = true,
+                SmsNotificationsEnabled = true
+            }).ToList();
+
+            await context.ZoneSettings.AddRangeAsync(zoneSettings);
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.EnterpriseSettings.AnyAsync())
+        {
+            var enterpriseSettings = new EnterpriseSettings
+            {
+                DataRetentionPeriodDays = 365,
+                AutoLogoutMinutes = 30,
+                AuditRetentionPeriodDays = 730,
+                TimeZone = "Asia/Kolkata",
+                DefaultLanguage = "en",
+                Currency = "INR",
+                DefaultEmailNotificationsEnabled = true,
+                DefaultSmsNotificationsEnabled = true
+            };
+
+            await context.EnterpriseSettings.AddAsync(enterpriseSettings);
+            await context.SaveChangesAsync();
+        }
+
+        if (!await context.UserNotificationPreferences.AnyAsync())
+        {
+            var users = await context.Users.ToListAsync();
+
+            var preferences = users.Select(user =>
+                new UserNotificationPreference
+                {
+                    UserId = user.Id,
+                    EmailEnabled = true,
+                    SmsEnabled = true
+                }).ToList();
+
+            await context.UserNotificationPreferences.AddRangeAsync(preferences);
+            await context.SaveChangesAsync();
+        }
+
+
     }
 }
