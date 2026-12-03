@@ -1,6 +1,7 @@
 using MDMS.Application;
 using MDMS.Infrastructure;
-
+using MDMS.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Register application and infrastructure services
@@ -13,7 +14,15 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+// Seed initial database data
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
 
+    var context = services.GetRequiredService<ApplicationDbContext>();
+
+    await DatabaseSeeder.SeedAsync(context);
+}
 // Configure HTTP pipeline
 if (app.Environment.IsDevelopment())
 {
