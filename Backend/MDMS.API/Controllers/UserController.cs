@@ -1,6 +1,6 @@
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-
+namespace MDMS.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class UsersController : ControllerBase
