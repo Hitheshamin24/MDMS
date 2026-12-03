@@ -1,0 +1,17 @@
+using MDMS.Application.DTOs.Bills;
+using MDMS.Domain.Enums;
+
+namespace MDMS.Application.Interfaces;
+
+public interface IBillService
+{
+    Task<BillDto?> GetByIdAsync(Guid id);
+
+    Task<IEnumerable<BillDto>> GetAllAsync();
+
+    Task<IEnumerable<BillDto>> GetByCustomerIdAsync(Guid customerId);
+
+    Task<IEnumerable<BillDto>> GetByMeterIdAsync(Guid meterId);
+
+    Task<IEnumerable<BillDto>> GetByStatusAsync(BillStatus status);
+}

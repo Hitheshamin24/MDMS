@@ -1,0 +1,40 @@
+using MDMS.Application.Interfaces;
+using MDMS.Domain.Entities;
+using MDMS.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace MDMS.Infrastructure.Repositories;
+
+public class UserRepository : IUserRepository
+{
+    private readonly ApplicationDbContext _context;
+
+    public UserRepository(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<User?> GetByIdAsync(Guid id)
+    {
+        return await _context.Users
+            .Include(u => u.Zone)
+            .FirstOrDefaultAsync(u => u.Id == id);
+    }
+
+    public async Task<IEnumerable<User>> GetAllAsync()
+    {
+        return await _context.Users
+            .Include(u => u.Zone)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<User>> GetByZoneIdAsync(Guid zoneId)
+    {
+        return await _context.Users
+            .Include(u => u.Zone)
+            .Where(u => u.ZoneId == zoneId)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+}

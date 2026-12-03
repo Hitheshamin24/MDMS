@@ -1,9 +1,12 @@
+using MDMS.Application;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
+builder.Services.AddApplication();
 builder.Services.AddInfraStructure(builder.Configuration);
 
 builder.Services.AddControllers();

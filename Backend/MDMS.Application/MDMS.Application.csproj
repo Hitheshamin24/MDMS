@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MDMS.Domain\MDMS.Domain.csproj" />
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+
   </ItemGroup>
 
   <PropertyGroup>

@@ -276,7 +276,10 @@
         },
         "runtime": {
           "bin/placeholder/MDMS.Application.dll": {}
-        }
+        },
+        "frameworkReferences": [
+          "Microsoft.AspNetCore.App"
+        ]
       },
       "MDMS.Domain/1.0.0": {
         "type": "project",

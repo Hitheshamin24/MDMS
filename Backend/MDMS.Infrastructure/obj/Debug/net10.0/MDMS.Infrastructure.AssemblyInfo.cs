@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MDMS.Infrastructure")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+eaf9bdd0c5a4887966dea40ff5f276eaec28db2a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3f276e53600f455b5f796991884e57811969b1f3")]
 [assembly: System.Reflection.AssemblyProductAttribute("MDMS.Infrastructure")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MDMS.Infrastructure")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
