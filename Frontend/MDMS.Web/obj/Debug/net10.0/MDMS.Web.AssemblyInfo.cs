@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MDMS.Web")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a0f901f54fc5e37ce7a481fafc88f0da5ab387a8")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0f79806afac743d850695ab3368353fa1a2a640e")]
 [assembly: System.Reflection.AssemblyProductAttribute("MDMS.Web")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MDMS.Web")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
