@@ -9,19 +9,27 @@ namespace MDMS.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfraStructure(
-        this IServiceCollection services,
-        IConfiguration configuration
-    )
+    public static IServiceCollection AddInfrastructure(
+      this IServiceCollection services,
+      IConfiguration configuration
+  )
     {
-        services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(
+                configuration.GetConnectionString("DefaultConnection")
+            ));
+
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IZoneRepository, ZoneRepository>();
+        services.AddScoped<IMeterRepository, MeterRepository>();
+        services.AddScoped<IMeterReadingRepository, MeterReadingRepository>();
+        services.AddScoped<IBillRepository, BillRepository>();
         services.AddScoped<IAlertRepository, AlertRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IZoneSettingsRepository, ZoneSettingsRepository>();
         services.AddScoped<IEnterpriseSettingsRepository, EnterpriseSettingsRepository>();
+
         return services;
     }
 

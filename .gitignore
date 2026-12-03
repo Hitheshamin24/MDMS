@@ -1,0 +1,73 @@
+
+# ==============================
+# .NET Build Output
+# ==============================
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+artifacts/
+
+# ==============================
+# Visual Studio
+# ==============================
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ==============================
+# Visual Studio Code
+# ==============================
+.vscode/
+
+# ==============================
+# User-specific settings
+# ==============================
+*.local.json
+appsettings.Local.json
+appsettings.*.local.json
+
+# ==============================
+# Secrets and credentials
+# ==============================
+secrets.json
+.env
+.env.*
+!.env.example
+
+# ==============================
+# Logs
+# ==============================
+*.log
+logs/
+
+# ==============================
+# NuGet
+# ==============================
+*.nupkg
+*.snupkg
+
+# ==============================
+# Operating System
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# Test and coverage output
+# ==============================
+TestResults/
+coverage/
+coverage.*
+
+# ==============================
+# Temporary files
+# ==============================
+*.tmp
+*.temp
+*.bak
