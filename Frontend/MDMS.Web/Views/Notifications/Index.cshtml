@@ -1,0 +1,121 @@
+@model List<MDMS.Web.Models.DTOs.NotificationDto>
+
+@{
+    ViewData["Title"] = "Notifications";
+    var unreadCount = Model.Count(n => !n.IsRead);
+    var readCount = Model.Count(n => n.IsRead);
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Notifications</h2>
+            <p class="text-muted mb-0">
+                View system updates and user notifications.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            Total: @Model.Count
+        </span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Notifications</p>
+                    <h3 class="fw-bold mb-0">@Model.Count</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Unread</p>
+                    <h3 class="fw-bold text-danger mb-0">@unreadCount</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Read</p>
+                    <h3 class="fw-bold text-success mb-0">@readCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Title</th>
+                            <th>Message</th>
+                            <th>User ID</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var notification in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">
+                                        @notification.Title
+                                    </td>
+
+                                    <td>@notification.Message</td>
+
+                                    <td>
+                                        <small class="text-muted">
+                                            @notification.UserId
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            @notification.Type
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @if (notification.IsRead)
+                                        {
+                                            <span class="badge bg-success">
+                                                Read
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                Unread
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5"
+                                    class="text-center text-muted py-4">
+                                    No notifications found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

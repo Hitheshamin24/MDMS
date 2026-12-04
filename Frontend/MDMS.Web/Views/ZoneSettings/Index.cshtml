@@ -1,0 +1,141 @@
+@model List<MDMS.Web.Models.DTOs.ZoneSettingDto>
+
+@{
+    ViewData["Title"] = "Zone Settings";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Zone Settings</h2>
+            <p class="text-muted mb-0">
+                View consumption thresholds and notification configurations.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            Total Zones: @Model.Count
+        </span>
+    </div>
+
+    <div class="row g-3">
+        @if (Model.Any())
+        {
+            @foreach (var setting in Model)
+            {
+                <div class="col-12 col-xl-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body p-4">
+
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div>
+                                    <h5 class="fw-bold mb-1">
+                                        @setting.ZoneName
+                                    </h5>
+                                    <small class="text-muted">
+                                        Zone ID: @setting.ZoneId
+                                    </small>
+                                </div>
+
+                                <span class="badge bg-primary">
+                                    Configuration
+                                </span>
+                            </div>
+
+                            <h6 class="fw-semibold mb-3">
+                                Consumption Thresholds
+                            </h6>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-6">
+                                    <div class="bg-light rounded p-3">
+                                        <small class="text-muted">
+                                            High Threshold
+                                        </small>
+                                        <h4 class="fw-bold text-danger mb-0">
+                                            @setting.HighConsumptionThreshold
+                                        </h4>
+                                    </div>
+                                </div>
+
+                                <div class="col-6">
+                                    <div class="bg-light rounded p-3">
+                                        <small class="text-muted">
+                                            Low Threshold
+                                        </small>
+                                        <h4 class="fw-bold text-success mb-0">
+                                            @setting.LowConsumptionThreshold
+                                        </h4>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h6 class="fw-semibold mb-3">
+                                Monitoring Configuration
+                            </h6>
+
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="text-muted">
+                                    Abnormal Reading Frequency
+                                </span>
+                                <strong>
+                                    @setting.AbnormalReadingFrequencyMinutes min
+                                </strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-4">
+                                <span class="text-muted">
+                                    Inactive Meter Duration
+                                </span>
+                                <strong>
+                                    @setting.InactiveMeterDurationDays days
+                                </strong>
+                            </div>
+
+                            <h6 class="fw-semibold mb-3">
+                                Notification Preferences
+                            </h6>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Email Notifications</span>
+
+                                @if (setting.EmailNotificationsEnabled)
+                                {
+                                    <span class="badge bg-success">Enabled</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Disabled</span>
+                                }
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <span>SMS Notifications</span>
+
+                                @if (setting.SmsNotificationsEnabled)
+                                {
+                                    <span class="badge bg-success">Enabled</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Disabled</span>
+                                }
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body text-center text-muted py-5">
+                        No zone settings found.
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

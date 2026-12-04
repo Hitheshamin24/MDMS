@@ -1,0 +1,124 @@
+@model List<MDMS.Web.Models.DTOs.AuditLogDto>
+
+@{
+    ViewData["Title"] = "Audit Logs";
+
+    var successCount = Model.Count(x =>
+        x.Status.Equals("Success", StringComparison.OrdinalIgnoreCase));
+
+    var failedCount = Model.Count(x =>
+        x.Status.Equals("Failed", StringComparison.OrdinalIgnoreCase));
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Audit Logs</h2>
+            <p class="text-muted mb-0">
+                Track user activities and system operations.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            Total Logs: @Model.Count
+        </span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Activities</p>
+                    <h3 class="fw-bold mb-0">@Model.Count</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Successful</p>
+                    <h3 class="fw-bold text-success mb-0">@successCount</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Failed</p>
+                    <h3 class="fw-bold text-danger mb-0">@failedCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Resource</th>
+                            <th>Status</th>
+                            <th>Date & Time</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var log in Model.OrderByDescending(x => x.CreatedAt))
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@log.UserName</div>
+                                        <small class="text-muted">@log.UserId</small>
+                                    </td>
+
+                                    <td>@log.Action</td>
+
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            @log.Resource
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @if (log.Status.Equals("Success", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-success">Success</span>
+                                        }
+                                        else if (log.Status.Equals("Failed", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-danger">Failed</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@log.Status</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @log.CreatedAt.ToLocalTime()
+                                        .ToString("dd MMM yyyy, hh:mm tt")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    No audit logs found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

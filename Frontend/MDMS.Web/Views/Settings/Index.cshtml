@@ -1,0 +1,74 @@
+@model MDMS.Web.Models.DTOs.EnterpriseSettingDto
+
+@{
+    ViewData["Title"] = "Enterprise Settings";
+}
+
+<div class="page-header">
+    <div>
+        <h2>Enterprise Settings</h2>
+        <p>View global configuration for the MDMS platform.</p>
+    </div>
+</div>
+
+@if (Model is null)
+{
+    <div class="alert alert-warning">
+        Enterprise settings could not be loaded.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <h6>Data Retention</h6>
+                <h3>@Model.DataRetentionPeriodDays Days</h3>
+                <p class="text-muted mb-0">Data retention period</p>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <h6>Auto Logout</h6>
+                <h3>@Model.AutoLogoutMinutes Minutes</h3>
+                <p class="text-muted mb-0">Automatic logout duration</p>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <h6>Audit Retention</h6>
+                <h3>@Model.AuditRetentionPeriodDays Days</h3>
+                <p class="text-muted mb-0">Audit log retention period</p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card p-4 h-100">
+                <h5>Regional Settings</h5>
+                <hr />
+                <p><strong>Time Zone:</strong> @Model.TimeZone</p>
+                <p><strong>Default Language:</strong> @Model.DefaultLanguage</p>
+                <p class="mb-0"><strong>Currency:</strong> @Model.Currency</p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card p-4 h-100">
+                <h5>Default Notification Preferences</h5>
+                <hr />
+                <p>
+                    <strong>Email Notifications:</strong>
+                    @(Model.DefaultEmailNotificationsEnabled ? "Enabled" : "Disabled")
+                </p>
+                <p class="mb-0">
+                    <strong>SMS Notifications:</strong>
+                    @(Model.DefaultSmsNotificationsEnabled ? "Enabled" : "Disabled")
+                </p>
+            </div>
+        </div>
+
+    </div>
+}

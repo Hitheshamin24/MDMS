@@ -1,0 +1,74 @@
+@model List<MDMS.Web.Models.DTOs.MeterReadingDto>
+
+@{
+    ViewData["Title"] = "Meter Readings";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Meter Readings</h2>
+            <p class="text-muted mb-0">Monitor recorded electricity consumption readings.</p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            Total: @Model.Count
+        </span>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Meter Number</th>
+                            <th>Reading Value</th>
+                            <th>Reading Timestamp</th>
+                            <th>Source</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var reading in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">
+                                        @reading.MeterNumber
+                                    </td>
+                                    <td>
+                                        @reading.ReadingValue.ToString("N2")
+                                    </td>
+                                    <td>
+                                        @reading.ReadingTimestamp.ToLocalTime()
+                                            .ToString("dd MMM yyyy, hh:mm tt")
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            @reading.Source
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(reading.Notes)
+                                            ? "—"
+                                            : reading.Notes)
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    No meter readings found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

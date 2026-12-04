@@ -1,6 +1,6 @@
-﻿
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
+
 <body>
     <div class="app-shell">
 
@@ -60,8 +61,16 @@
                     <span>♙</span> Users
                 </a>
 
+                <a asp-controller="ZoneSettings" asp-action="Index" class="nav-link">
+                    <span>⚙</span> Zone Settings
+                </a>
+
                 <a asp-controller="Settings" asp-action="Index" class="nav-link">
-                    <span>⚙</span> Settings
+                    <span>⚙</span> Enterprise Settings
+                </a>
+
+                <a asp-controller="AuditLogs" asp-action="Index" class="nav-link">
+                    <span>▤</span> Audit Logs
                 </a>
             </div>
 
@@ -76,8 +85,7 @@
 
         <div class="main-area">
             <header class="topbar">
-                <button class="menu-toggle" id="menuToggle"
-                        type="button" aria-label="Toggle navigation">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation">
                     ☰
                 </button>
 
@@ -107,4 +115,5 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
+
 </html>
