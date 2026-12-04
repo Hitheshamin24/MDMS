@@ -1,0 +1,98 @@
+@model List<MDMS.Web.Models.DTOs.ZoneDto>
+
+@{
+    ViewData["Title"] = "Zones";
+
+    var activeZones = Model.Count(z => z.IsActive);
+    var inactiveZones = Model.Count(z => !z.IsActive);
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Zones Management</h2>
+        <p class="text-muted">View and monitor configured service zones.</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Zones</p>
+                    <h2 class="fw-bold">@Model.Count</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Active Zones</p>
+                    <h2 class="fw-bold text-success">@activeZones</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Inactive Zones</p>
+                    <h2 class="fw-bold text-secondary">@inactiveZones</h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Zones Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">All Zones</h5>
+        </div>
+
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Zone Name</th>
+                        <th>Location</th>
+                        <th>Pincode</th>
+                        <th>Assigned Admin</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var zone in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@zone.Name</td>
+                            <td>@zone.Location</td>
+                            <td>@zone.Pincode</td>
+                            <td>@(zone.AssignedAdminName ?? "Not Assigned")</td>
+                            <td>@zone.Description</td>
+                            <td>
+                                <span class="badge @(zone.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(zone.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No zones found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

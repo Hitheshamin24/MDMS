@@ -1,9 +1,9 @@
-﻿@model MDMS.Web.Models.ViewModels.DashboardViewModel
+﻿
+@model MDMS.Web.Models.ViewModels.DashboardViewModel
 
 @{
     ViewData["Title"] = "Dashboard";
 }
-
 
 <div class="container-fluid py-4">
 
@@ -39,8 +39,28 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <p class="text-muted mb-2">Total Zones</p>
-                    <h2 class="fw-bold">4</h2>
-                    <small class="text-muted">Configured zones</small>
+                    <h2 class="fw-bold">@Model.TotalZones</h2>
+                    <small class="text-muted">Configured service zones</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Bills</p>
+                    <h2 class="fw-bold">@Model.TotalBills</h2>
+                    <small class="text-muted">Generated bills</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Bill Amount</p>
+                    <h2 class="fw-bold">₹@Model.TotalBillAmount.ToString("N2")</h2>
+                    <small class="text-muted">Combined bill value</small>
                 </div>
             </div>
         </div>
@@ -94,7 +114,7 @@
     </div>
 
     <!-- Recent Meters -->
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3">
             <h5 class="mb-0 fw-bold">Recent Meters</h5>
         </div>
@@ -121,6 +141,61 @@
                             <td>
                                 <span class="badge @(meter.Status == 1 ? "bg-success" : "bg-secondary")">
                                     @(meter.Status == 1 ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Bills -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Recent Bills</h5>
+        </div>
+
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        <th>Meter Number</th>
+                        <th>Billing Month</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var bill in Model.Bills
+                        .OrderByDescending(b => b.BillingMonth)
+                        .Take(5))
+                    {
+                        <tr>
+                            <td>@bill.CustomerName</td>
+                            <td>@bill.MeterNumber</td>
+                            <td>@bill.BillingMonth.ToString("MMM yyyy")</td>
+                            <td class="fw-semibold">₹@bill.Amount.ToString("N2")</td>
+                            <td>@bill.DueDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <span class="badge @(bill.Status switch
+                                {
+                                    1 => "bg-success",
+                                    2 => "bg-warning text-dark",
+                                    3 => "bg-danger",
+                                    4 => "bg-info text-dark",
+                                    _ => "bg-secondary"
+                                })">
+                                    @(bill.Status switch
+                                    {
+                                        1 => "Paid",
+                                        2 => "Pending",
+                                        3 => "Overdue",
+                                        4 => "Partially Paid",
+                                        _ => "Unknown"
+                                    })
                                 </span>
                             </td>
                         </tr>

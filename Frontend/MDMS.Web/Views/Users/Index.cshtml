@@ -1,0 +1,117 @@
+
+@model List<MDMS.Web.Models.DTOs.UserDto>
+
+@{
+    ViewData["Title"] = "Users";
+
+    var customers = Model.Count(u => u.Role == 1);
+    var zoneAdmins = Model.Count(u => u.Role == 2);
+    var enterpriseAdmins = Model.Count(u => u.Role == 3);
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Users Management</h2>
+        <p class="text-muted">View registered customers and system administrators.</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Users</p>
+                    <h2 class="fw-bold">@Model.Count</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Customers</p>
+                    <h2 class="fw-bold">@customers</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Zone Admins</p>
+                    <h2 class="fw-bold">@zoneAdmins</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Enterprise Admins</p>
+                    <h2 class="fw-bold">@enterpriseAdmins</h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Users Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">All Users</h5>
+        </div>
+
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Zone</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@user.FullName</td>
+                            <td>@user.Email</td>
+                            <td>@user.Phone</td>
+                            <td>@user.ZoneName</td>
+                            <td>
+                                @(user.Role switch
+                                {
+                                    1 => "Customer",
+                                    2 => "Zone Admin",
+                                    3 => "Enterprise Admin",
+                                    _ => "Unknown"
+                                })
+                            </td>
+                            <td>
+                                <span class="badge @(user.Status == 1 ? "bg-success" : "bg-secondary")">
+                                    @(user.Status == 1 ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No users found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
