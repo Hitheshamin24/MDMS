@@ -40,16 +40,21 @@ public class AuditLogRepository : IAuditLogRepository
     }
 
     public async Task<IEnumerable<AuditLog>> GetByDateRangeAsync(
-        DateTime startDate,
-        DateTime endDate)
+      DateTime startDate,
+      DateTime endDate)
     {
+        startDate = DateTime.SpecifyKind(
+            startDate,
+            DateTimeKind.Utc);
+
+        endDate = DateTime.SpecifyKind(
+            endDate,
+            DateTimeKind.Utc);
+
         return await _context.AuditLogs
-            .Include(a => a.User)
-            .Where(a =>
-                a.CreatedAt >= startDate &&
-                a.CreatedAt <= endDate)
+            .Where(a => a.CreatedAt >= startDate &&
+                        a.CreatedAt <= endDate)
             .OrderByDescending(a => a.CreatedAt)
-            .AsNoTracking()
             .ToListAsync();
     }
 }
