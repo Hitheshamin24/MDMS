@@ -21,13 +21,17 @@ public class MeterReadingRepository : IMeterReadingRepository
             .FirstOrDefaultAsync(r => r.Id == id);
     }
 
+
     public async Task<IEnumerable<MeterReading>> GetAllAsync()
     {
         return await _context.MeterReadings
             .Include(r => r.Meter)
             .AsNoTracking()
+            .OrderByDescending(r => r.ReadingTimeStamp)
+            .Take(100)
             .ToListAsync();
     }
+
 
     public async Task<IEnumerable<MeterReading>> GetByMeterIdAsync(Guid meterId)
     {
