@@ -13,6 +13,13 @@ public class MetersController : ControllerBase
         this.meterService = meterService;
     }
     [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var meters = await meterService.GetAllAsync();
+        return Ok(meters);
+    }
+
+    [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
         var meter = await meterService.GetByIdAsync(id);
