@@ -7,7 +7,7 @@ public class MdmsApiClient : IMdmsApiClient
     {
         this.httpClient=httpClient;
     }
-    public async Task<T?> GetTAsync<T>(string endpoint)
+    public async Task<T?> GetAsync<T>(string endpoint)
     {
           var response = await httpClient.GetAsync(endpoint);
 

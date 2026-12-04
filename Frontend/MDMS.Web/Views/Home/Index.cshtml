@@ -1,8 +1,133 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model MDMS.Web.Models.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Dashboard</h2>
+        <p class="text-muted">Overview of your Meter Data Management System</p>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Users</p>
+                    <h2 class="fw-bold">@Model.TotalUsers</h2>
+                    <small class="text-muted">Registered users</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Meters</p>
+                    <h2 class="fw-bold">@Model.TotalMeters</h2>
+                    <small class="text-muted">Registered meters</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Zones</p>
+                    <h2 class="fw-bold">4</h2>
+                    <small class="text-muted">Configured zones</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">System Status</p>
+                    <h4 class="fw-bold text-success">Operational</h4>
+                    <small class="text-muted">Dashboard connected</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Recent Users -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Recent Users</h5>
+        </div>
+
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Zone</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users.Take(5))
+                    {
+                        <tr>
+                            <td>@user.FullName</td>
+                            <td>@user.Email</td>
+                            <td>@user.Phone</td>
+                            <td>@user.ZoneName</td>
+                            <td>
+                                @(user.Role == 2 ? "Zone Admin" :
+                                  user.Role == 3 ? "Enterprise Admin" : "Customer")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Meters -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Recent Meters</h5>
+        </div>
+
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Meter Number</th>
+                        <th>Customer</th>
+                        <th>Zone</th>
+                        <th>Tariff</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var meter in Model.Meters.Take(5))
+                    {
+                        <tr>
+                            <td class="fw-semibold">@meter.MeterNumber</td>
+                            <td>@meter.CustomerName</td>
+                            <td>@meter.ZoneName</td>
+                            <td>@meter.TariffCategory</td>
+                            <td>
+                                <span class="badge @(meter.Status == 1 ? "bg-success" : "bg-secondary")">
+                                    @(meter.Status == 1 ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>

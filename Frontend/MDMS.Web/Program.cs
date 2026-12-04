@@ -6,8 +6,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
 {
-    var baseUrl = builder.Configuration["ApiSetting:BaseUrl"];
-    client.BaseAddress = new Uri(baseUrl!);
+    var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+
+    if (string.IsNullOrWhiteSpace(baseUrl))
+    {
+        throw new InvalidOperationException(
+            "ApiSettings:BaseUrl is missing from appsettings.json");
+    }
+
+    client.BaseAddress = new Uri(baseUrl);
 });
 var app = builder.Build();
 
