@@ -1,48 +1,108 @@
-﻿<!DOCTYPE html>
+﻿
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MDMS.Web</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - MDMS</title>
+
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/MDMS.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MDMS.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    <div class="app-shell">
+
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-icon">M</div>
+                <div>
+                    <h4>MDMS</h4>
+                    <small>Management System</small>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+
+            <div class="sidebar-section">
+                <span class="section-label">MAIN MENU</span>
+
+                <a asp-controller="Home" asp-action="Index" class="nav-link">
+                    <span>▦</span> Dashboard
+                </a>
+
+                <a asp-controller="Meters" asp-action="Index" class="nav-link">
+                    <span>◉</span> Meters
+                </a>
+
+                <a asp-controller="MeterReadings" asp-action="Index" class="nav-link">
+                    <span>⌁</span> Meter Readings
+                </a>
+
+                <a asp-controller="Bills" asp-action="Index" class="nav-link">
+                    <span>▤</span> Bills
+                </a>
+
+                <a asp-controller="Alerts" asp-action="Index" class="nav-link">
+                    <span>⚑</span> Alerts
+                </a>
+
+                <a asp-controller="Notifications" asp-action="Index" class="nav-link">
+                    <span>♧</span> Notifications
+                </a>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="section-label">ADMINISTRATION</span>
+
+                <a asp-controller="Zones" asp-action="Index" class="nav-link">
+                    <span>⌖</span> Zones
+                </a>
+
+                <a asp-controller="Users" asp-action="Index" class="nav-link">
+                    <span>♙</span> Users
+                </a>
+
+                <a asp-controller="Settings" asp-action="Index" class="nav-link">
+                    <span>⚙</span> Settings
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="profile-avatar">AD</div>
+                <div>
+                    <strong>Demo User</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <button class="menu-toggle" id="menuToggle"
+                        type="button" aria-label="Toggle navigation">
+                    ☰
+                </button>
+
+                <div>
+                    <h5>@ViewData["Title"]</h5>
+                    <small>Meter Data Management System</small>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="environment-label">DEMO</span>
+                    <div class="topbar-avatar">AD</div>
+                </div>
+            </header>
+
+            <main class="content">
+                @RenderBody()
+            </main>
+
+            <footer class="footer">
+                MDMS &copy; @DateTime.Now.Year
+                <span>Meter Data Management System</span>
+            </footer>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - MDMS.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

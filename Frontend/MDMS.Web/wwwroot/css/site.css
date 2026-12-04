@@ -1,31 +1,228 @@
-html {
-  font-size: 14px;
+
+:root {
+    --sidebar-bg: #172033;
+    --sidebar-text: #c3ccda;
+    --sidebar-muted: #8491a5;
+    --primary: #2563eb;
+    --page-bg: #f5f7fb;
+    --border: #e5e9f0;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+* {
+    box-sizing: border-box;
 }
 
 body {
-  margin-bottom: 60px;
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--page-bg);
+    color: #1e293b;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.app-shell {
+    display: flex;
+    min-height: 100vh;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.sidebar {
+    width: 250px;
+    min-width: 250px;
+    background: var(--sidebar-bg);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 32px;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    background: var(--primary);
+    border-radius: 10px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.brand h4 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.brand small,
+.profile-avatar + div small {
+    color: var(--sidebar-muted);
+}
+
+.sidebar-section {
+    margin-bottom: 28px;
+}
+
+.section-label {
+    display: block;
+    padding: 0 10px;
+    margin-bottom: 12px;
+    color: var(--sidebar-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--sidebar-text);
+    padding: 11px 12px;
+    margin-bottom: 5px;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.sidebar .nav-link span {
+    width: 20px;
+    text-align: center;
+    font-size: 17px;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background: #283650;
+    color: white;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    border-top: 1px solid #334155;
+    padding: 20px 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sidebar-footer strong {
+    display: block;
+    font-size: 13px;
+}
+
+.sidebar-footer small {
+    display: block;
+    font-size: 12px;
+}
+
+.profile-avatar,
+.topbar-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.main-area {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    min-height: 76px;
+    padding: 14px 28px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.topbar h5 {
+    margin: 0;
+    font-weight: 700;
+}
+
+.topbar small {
+    color: #64748b;
+}
+
+.topbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.environment-label {
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.content {
+    flex: 1;
+    padding: 28px;
+}
+
+.footer {
+    padding: 16px 28px;
+    background: white;
+    border-top: 1px solid var(--border);
+    color: #64748b;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.menu-toggle {
+    display: none;
+    border: 0;
+    background: transparent;
+    font-size: 22px;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: -260px;
+        z-index: 1000;
+        transition: left 0.25s ease;
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .topbar {
+        padding: 14px 16px;
+    }
+
+    .content {
+        padding: 18px;
+    }
+
+    .footer span {
+        display: none;
+    }
 }

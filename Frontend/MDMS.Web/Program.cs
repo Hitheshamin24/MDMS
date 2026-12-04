@@ -1,8 +1,14 @@
+using MDMS.Web.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
+{
+    var baseUrl = builder.Configuration["ApiSetting:BaseUrl"];
+    client.BaseAddress = new Uri(baseUrl!);
+});
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
