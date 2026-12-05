@@ -16,14 +16,14 @@ public class UserRepository : IUserRepository
 
     public async Task<User?> GetByIdAsync(Guid id)
     {
-        return await _context.Users
+        return await _context.DomainUsers
             .Include(u => u.Zone)
             .FirstOrDefaultAsync(u => u.Id == id);
     }
 
     public async Task<IEnumerable<User>> GetAllAsync()
     {
-        return await _context.Users
+        return await _context.DomainUsers
             .Include(u => u.Zone)
             .AsNoTracking()
             .ToListAsync();
@@ -31,7 +31,7 @@ public class UserRepository : IUserRepository
 
     public async Task<IEnumerable<User>> GetByZoneIdAsync(Guid zoneId)
     {
-        return await _context.Users
+        return await _context.DomainUsers
             .Include(u => u.Zone)
             .Where(u => u.ZoneId == zoneId)
             .AsNoTracking()

@@ -1,6 +1,8 @@
 using MDMS.Application.Interfaces;
+using MDMS.Infrastructure.Identity;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +20,26 @@ public static class DependencyInjection
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection")
             ));
+        services.AddDataProtection();
 
+        services
+            .AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireNonAlphanumeric = true;
+
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IZoneRepository, ZoneRepository>();
         services.AddScoped<IMeterRepository, MeterRepository>();
@@ -29,7 +50,6 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IZoneSettingsRepository, ZoneSettingsRepository>();
         services.AddScoped<IEnterpriseSettingsRepository, EnterpriseSettingsRepository>();
-
         return services;
     }
 

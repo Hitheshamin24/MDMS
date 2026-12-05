@@ -1,12 +1,16 @@
 
 using MDMS.Domain.Entities;
+using MDMS.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.Infrastructure.Persistence;
-public class ApplicationDbContext : DbContext
+
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
-    public DbSet<User> Users => Set<User>();
+    public DbSet<User> DomainUsers => Set<User>();
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<Meter> Meters => Set<Meter>();
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
@@ -18,10 +22,19 @@ public class ApplicationDbContext : DbContext
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
-
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ApplicationUser>()
+    .HasOne<User>()
+    .WithOne()
+    .HasForeignKey<ApplicationUser>(u => u.DomainUserId)
+    .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ApplicationUser>()
+            .HasIndex(u => u.DomainUserId)
+            .IsUnique();
         modelBuilder.Entity<User>()
         .HasOne(u => u.Zone)
         .WithMany(z => z.Users)
@@ -136,6 +149,36 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Bill>()
             .HasIndex(b => new { b.MeterId, b.BillingMonth })
             .IsUnique();
+        modelBuilder.Entity<RefreshToken>(entity =>
+{
+    entity.HasKey(rt => rt.Id);
+
+    entity.Property(rt => rt.TokenHash)
+        .IsRequired()
+        .HasMaxLength(64);
+
+    entity.Property(rt => rt.ReplacedByTokenHash)
+        .HasMaxLength(64);
+
+    entity.Property(rt => rt.CreatedByIp)
+        .HasMaxLength(45);
+
+    entity.HasOne(rt => rt.User)
+        .WithMany()
+        .HasForeignKey(rt => rt.UserId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    entity.HasIndex(rt => rt.TokenHash)
+        .IsUnique();
+
+    entity.HasIndex(rt => rt.UserId);
+
+    entity.HasIndex(rt => rt.TokenFamilyId);
+
+    entity.HasIndex(rt => rt.ExpiresAt);
+});
     }
+
+
 
 }

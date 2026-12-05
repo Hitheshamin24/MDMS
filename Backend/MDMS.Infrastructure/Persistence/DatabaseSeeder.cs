@@ -52,7 +52,7 @@ public static class DatabaseSeeder
                 }
             }
 
-            await context.Users.AddRangeAsync(users);
+            await context.DomainUsers.AddRangeAsync(users);
             await context.SaveChangesAsync();
 
             for (int i = 0; i < zones.Count; i++)
@@ -66,7 +66,7 @@ public static class DatabaseSeeder
         // Create meters independently
         if (!await context.Meters.AnyAsync())
         {
-            var customers = await context.Users
+            var customers = await context.DomainUsers
                 .Where(u => u.Role == UserRole.Customer)
                 .ToListAsync();
 
