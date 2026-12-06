@@ -34,4 +34,26 @@ public class AuthController : ControllerBase
 
         return Ok(response);
     }
+
+    [AllowAnonymous]
+    [HttpPost("set-password")]
+    public async Task<IActionResult> SetPassword(
+        [FromBody] SetPasswordRequest request)
+    {
+        var result = await _authService.SetPasswordAsync(request);
+
+        if (!result)
+        {
+            return BadRequest(new
+            {
+                message = "Password setup failed. The token may be invalid or expired, or the account may already have a password."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Password set successfully. You can now log in."
+        });
+    }
+
 }
