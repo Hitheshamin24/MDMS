@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IZoneSettingsRepository, ZoneSettingsRepository>();
         services.AddScoped<IEnterpriseSettingsRepository, EnterpriseSettingsRepository>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthService,AuthService>();
         return services;
     }
 

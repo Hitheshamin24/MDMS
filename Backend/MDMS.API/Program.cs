@@ -1,7 +1,9 @@
 using MDMS.Application;
 using MDMS.Infrastructure;
+using MDMS.Infrastructure.Identity;
 using MDMS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
@@ -45,7 +47,18 @@ using (var scope = app.Services.CreateScope())
 
     var context = services.GetRequiredService<ApplicationDbContext>();
 
+    // Seed existing Phase 1 data.
     await DatabaseSeeder.SeedAsync(context);
+
+    // Provision existing users into ASP.NET Core Identity.
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+
+    await IdentityAccountSeeder.SeedAsync(
+        context,
+        userManager,
+        roleManager
+    );
 }
 // Configure HTTP pipeline
 if (app.Environment.IsDevelopment())
