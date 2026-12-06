@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MDMS.Application.DTOs.Auth;
 using MDMS.Application.Interfaces;
+using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -36,7 +37,7 @@ public class AuthService : IAuthService
         _configuration = configuration;
     }
 
-    public async Task<AuthSessionResult?> LoginAsync(LoginRequest request)
+    public async Task<AuthSessionResult?> LoginAsync(LoginRequest request, string? ipAddress = null)
     {
         var identityUser = await _userManager.FindByEmailAsync(request.Email);
 
@@ -59,8 +60,6 @@ public class AuthService : IAuthService
             return null;
 
         var now = DateTime.UtcNow;
-        var accessToken = _jwtTokenService.GenerateAccessToken(domainUser);
-        var expirationMinutes = GetConfigInt("Jwt:AccessTokenExpirationMinutes", DefaultAccessTokenExpirationMinutes);
         var slidingDays = GetConfigInt("Jwt:RefreshTokenSlidingExpirationDays", DefaultRefreshTokenSlidingDays);
         var absoluteDays = GetConfigInt("Jwt:RefreshTokenAbsoluteExpirationDays", DefaultRefreshTokenAbsoluteDays);
 
@@ -75,26 +74,102 @@ public class AuthService : IAuthService
             TokenFamilyId = Guid.NewGuid(),
             CreatedAt = now,
             ExpiresAt = now.AddDays(slidingDays),
-            AbsoluteExpiresAt = now.AddDays(absoluteDays)
+            AbsoluteExpiresAt = now.AddDays(absoluteDays),
+            CreatedByIp = ipAddress
         };
 
         _context.RefreshTokens.Add(refreshToken);
         await _context.SaveChangesAsync();
 
-        return new AuthSessionResult
+        return BuildAuthSessionResult(domainUser, rawRefreshToken, now);
+    }
+
+    public async Task<AuthSessionResult?> RefreshTokenAsync(string refreshToken, string? ipAddress = null)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return null;
+
+        var tokenHash = ComputeSha256Hash(refreshToken);
+        var existingToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash);
+
+        if (existingToken is null)
+            return null;
+
+        var now = DateTime.UtcNow;
+
+        // Reuse detection: if an already-revoked token is presented, revoke the entire session family.
+        if (existingToken.RevokedAt is not null)
         {
-            LoginResponse = new LoginResponse
-            {
-                AccessToken = accessToken,
-                ExpiresAt = now.AddMinutes(expirationMinutes),
-                UserId = domainUser.Id,
-                FullName = domainUser.FullName,
-                Email = domainUser.Email,
-                Role = domainUser.Role.ToString(),
-                ZoneId = domainUser.ZoneId
-            },
-            RefreshToken = rawRefreshToken
+            await RevokeTokenFamilyAsync(existingToken.TokenFamilyId, now);
+            return null;
+        }
+
+        if (existingToken.ExpiresAt <= now || existingToken.AbsoluteExpiresAt <= now)
+        {
+            existingToken.RevokedAt = now;
+            await _context.SaveChangesAsync();
+            return null;
+        }
+
+        var identityUser = await _userManager.FindByIdAsync(existingToken.UserId.ToString());
+        if (identityUser is null || await _userManager.IsLockedOutAsync(identityUser))
+        {
+            await RevokeTokenFamilyAsync(existingToken.TokenFamilyId, now);
+            return null;
+        }
+
+        var domainUser = await _context.DomainUsers
+            .FirstOrDefaultAsync(u => u.Id == identityUser.DomainUserId);
+
+        if (domainUser is null || domainUser.Status != UserStatus.Active)
+        {
+            await RevokeTokenFamilyAsync(existingToken.TokenFamilyId, now);
+            return null;
+        }
+
+        var slidingDays = GetConfigInt("Jwt:RefreshTokenSlidingExpirationDays", DefaultRefreshTokenSlidingDays);
+        var slidingExpiry = now.AddDays(slidingDays);
+        var nextExpiresAt = slidingExpiry <= existingToken.AbsoluteExpiresAt
+            ? slidingExpiry
+            : existingToken.AbsoluteExpiresAt;
+
+        var newRawRefreshToken = GenerateSecureRefreshToken();
+        var newTokenHash = ComputeSha256Hash(newRawRefreshToken);
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        // Atomically mark the current token as revoked only if it is still unrevoked.
+        var updatedRows = await _context.RefreshTokens
+            .Where(rt => rt.Id == existingToken.Id && rt.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(rt => rt.RevokedAt, now)
+                .SetProperty(rt => rt.ReplacedByTokenHash, newTokenHash));
+
+        if (updatedRows == 0)
+        {
+            await transaction.RollbackAsync();
+            await RevokeTokenFamilyAsync(existingToken.TokenFamilyId, now);
+            return null;
+        }
+
+        var replacementToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = identityUser.Id,
+            TokenHash = newTokenHash,
+            TokenFamilyId = existingToken.TokenFamilyId,
+            CreatedAt = now,
+            ExpiresAt = nextExpiresAt,
+            AbsoluteExpiresAt = existingToken.AbsoluteExpiresAt,
+            CreatedByIp = ipAddress
         };
+
+        _context.RefreshTokens.Add(replacementToken);
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return BuildAuthSessionResult(domainUser, newRawRefreshToken, now);
     }
 
     public async Task<string?> GeneratePasswordSetupTokenAsync(Guid userId)
@@ -145,6 +220,40 @@ public class AuthService : IAuthService
         );
 
         return result.Succeeded;
+    }
+
+    private AuthSessionResult BuildAuthSessionResult(
+        User domainUser,
+        string rawRefreshToken,
+        DateTime issuedAtUtc)
+    {
+        var accessToken = _jwtTokenService.GenerateAccessToken(domainUser);
+        var expirationMinutes = GetConfigInt(
+            "Jwt:AccessTokenExpirationMinutes",
+            DefaultAccessTokenExpirationMinutes);
+
+        return new AuthSessionResult
+        {
+            LoginResponse = new LoginResponse
+            {
+                AccessToken = accessToken,
+                ExpiresAt = issuedAtUtc.AddMinutes(expirationMinutes),
+                UserId = domainUser.Id,
+                FullName = domainUser.FullName,
+                Email = domainUser.Email,
+                Role = domainUser.Role.ToString(),
+                ZoneId = domainUser.ZoneId
+            },
+            RefreshToken = rawRefreshToken
+        };
+    }
+
+    private async Task RevokeTokenFamilyAsync(Guid tokenFamilyId, DateTime revokedAtUtc)
+    {
+        await _context.RefreshTokens
+            .Where(rt => rt.TokenFamilyId == tokenFamilyId && rt.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(rt => rt.RevokedAt, revokedAtUtc));
     }
 
     private int GetConfigInt(string key, int defaultValue)
