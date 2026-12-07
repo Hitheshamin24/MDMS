@@ -1,8 +1,11 @@
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Web.Controllers;
+
+[Authorize]
 public class BillsController : Controller
 {
     private readonly IMdmsApiClient apiClient;

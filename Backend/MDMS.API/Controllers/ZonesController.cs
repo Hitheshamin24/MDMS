@@ -1,4 +1,5 @@
 using MDMS.API.Extensions;
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.Zones;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -36,6 +37,24 @@ public class ZoneController : ControllerBase
 
         var zone = await _zoneService.GetByIdAsync(zoneId);
         return Ok(zone is null ? Array.Empty<ZoneDto>() : new[] { zone });
+    }
+
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetPaged([FromQuery] ZoneQueryRequest query)
+    {
+        if (_currentUser.IsEnterpriseAdmin)
+            return Ok(await _zoneService.GetPagedAsync(query));
+
+        if (_currentUser.ZoneId is not Guid zoneId)
+        {
+            return Ok(PagedResult<ZoneDto>.Create(
+                Array.Empty<ZoneDto>(),
+                0,
+                query.NormalizedPage,
+                query.NormalizedPageSize));
+        }
+
+        return Ok(await _zoneService.GetPagedAsync(query, zoneId));
     }
 
     [HttpGet("{id:guid}")]

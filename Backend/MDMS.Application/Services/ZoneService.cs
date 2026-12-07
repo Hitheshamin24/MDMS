@@ -39,6 +39,17 @@ public class ZoneService : IZoneService
         return zones.Select(MapToDto);
     }
 
+    public async Task<PagedResult<ZoneDto>> GetPagedAsync(ZoneQueryRequest query, Guid? scopedZoneId = null)
+    {
+        var paged = await _zoneRepository.GetPagedAsync(query, scopedZoneId);
+
+        return PagedResult<ZoneDto>.Create(
+            paged.Items.Select(MapToDto).ToList(),
+            paged.TotalCount,
+            paged.Page,
+            paged.PageSize);
+    }
+
     public async Task<ZoneDto?> GetByAdminIdAsync(Guid adminId)
     {
         var zone = await _zoneRepository.GetByAdminIdAsync(adminId);

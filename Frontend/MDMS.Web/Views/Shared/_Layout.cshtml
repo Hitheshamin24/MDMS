@@ -1,4 +1,16 @@
-﻿<!DOCTYPE html>
+﻿@using System.Security.Claims
+@{
+    var userName = User.Identity?.Name ?? "User";
+    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "Guest";
+    var isEnterpriseAdmin = User.IsInRole("EnterpriseAdmin");
+    var isAdmin = isEnterpriseAdmin || User.IsInRole("ZoneAdmin");
+
+    var nameParts = userName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
+        : (userName.Length >= 2 ? userName[..2].ToUpperInvariant() : "MD");
+}
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -57,28 +69,37 @@
                     <span>⌖</span> Zones
                 </a>
 
-                <a asp-controller="Users" asp-action="Index" class="nav-link">
-                    <span>♙</span> Users
-                </a>
+                @if (isAdmin)
+                {
+                    <a asp-controller="Users" asp-action="Index" class="nav-link">
+                        <span>♙</span> Users
+                    </a>
 
-                <a asp-controller="ZoneSettings" asp-action="Index" class="nav-link">
-                    <span>⚙</span> Zone Settings
-                </a>
+                    <a asp-controller="ZoneSettings" asp-action="Index" class="nav-link">
+                        <span>⚙</span> Zone Settings
+                    </a>
+                }
 
-                <a asp-controller="Settings" asp-action="Index" class="nav-link">
-                    <span>⚙</span> Enterprise Settings
-                </a>
+                @if (isEnterpriseAdmin)
+                {
+                    <a asp-controller="Settings" asp-action="Index" class="nav-link">
+                        <span>⚙</span> Enterprise Settings
+                    </a>
+                }
 
-                <a asp-controller="AuditLogs" asp-action="Index" class="nav-link">
-                    <span>▤</span> Audit Logs
-                </a>
+                @if (isAdmin)
+                {
+                    <a asp-controller="AuditLogs" asp-action="Index" class="nav-link">
+                        <span>▤</span> Audit Logs
+                    </a>
+                }
             </div>
 
             <div class="sidebar-footer">
-                <div class="profile-avatar">AD</div>
+                <div class="profile-avatar">@initials</div>
                 <div>
-                    <strong>Demo User</strong>
-                    <small>Administrator</small>
+                    <strong>@userName</strong>
+                    <small>@userRole</small>
                 </div>
             </div>
         </aside>
@@ -95,8 +116,14 @@
                 </div>
 
                 <div class="topbar-right">
-                    <span class="environment-label">DEMO</span>
-                    <div class="topbar-avatar">AD</div>
+                    <span class="environment-label">@userRole</span>
+                    <div class="topbar-avatar">@initials</div>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline ms-2">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Logout</button>
+                        </form>
+                    }
                 </div>
             </header>
 

@@ -1,3 +1,5 @@
+using MDMS.Application.Common;
+using MDMS.Application.DTOs.Meters;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Persistence;
@@ -29,6 +31,62 @@ public class MeterRepository : IMeterRepository
             .Include(m => m.Zone)
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task<PagedResult<Meter>> GetPagedAsync(MeterQueryRequest query)
+    {
+        IQueryable<Meter> q = _context.Meters
+            .Include(m => m.Customer)
+            .Include(m => m.Zone)
+            .AsNoTracking();
+
+        if (query.ZoneId.HasValue)
+            q = q.Where(m => m.ZoneId == query.ZoneId.Value);
+
+        if (query.CustomerId.HasValue)
+            q = q.Where(m => m.CustomerId == query.CustomerId.Value);
+
+        if (query.Status.HasValue)
+            q = q.Where(m => m.Status == query.Status.Value);
+
+        if (!string.IsNullOrWhiteSpace(query.TariffCategory))
+        {
+            var tariff = query.TariffCategory.Trim();
+            q = q.Where(m => EF.Functions.ILike(m.TariffCategory, tariff));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = $"%{query.Search.Trim()}%";
+            q = q.Where(m =>
+                EF.Functions.ILike(m.MeterNumber, pattern) ||
+                EF.Functions.ILike(m.TariffCategory, pattern) ||
+                EF.Functions.ILike(m.Customer.FullName, pattern) ||
+                EF.Functions.ILike(m.Customer.Email, pattern) ||
+                EF.Functions.ILike(m.Zone.Name, pattern));
+        }
+
+        q = (query.SortBy?.Trim().ToLowerInvariant(), query.IsDescending) switch
+        {
+            ("status", false) => q.OrderBy(m => m.Status).ThenBy(m => m.MeterNumber),
+            ("status", true) => q.OrderByDescending(m => m.Status).ThenBy(m => m.MeterNumber),
+            ("installeddate", false) => q.OrderBy(m => m.InstalledDate).ThenBy(m => m.MeterNumber),
+            ("installeddate", true) => q.OrderByDescending(m => m.InstalledDate).ThenBy(m => m.MeterNumber),
+            ("tariffcategory", false) => q.OrderBy(m => m.TariffCategory).ThenBy(m => m.MeterNumber),
+            ("tariffcategory", true) => q.OrderByDescending(m => m.TariffCategory).ThenBy(m => m.MeterNumber),
+            ("customername", false) => q.OrderBy(m => m.Customer.FullName).ThenBy(m => m.MeterNumber),
+            ("customername", true) => q.OrderByDescending(m => m.Customer.FullName).ThenBy(m => m.MeterNumber),
+            ("zonename", false) => q.OrderBy(m => m.Zone.Name).ThenBy(m => m.MeterNumber),
+            ("zonename", true) => q.OrderByDescending(m => m.Zone.Name).ThenBy(m => m.MeterNumber),
+            (_, true) => q.OrderByDescending(m => m.MeterNumber),
+            _ => q.OrderBy(m => m.MeterNumber)
+        };
+
+        var page = query.NormalizedPage;
+        var pageSize = query.NormalizedPageSize;
+        var (items, totalCount) = await q.ToPagedListAsync(page, pageSize);
+
+        return PagedResult<Meter>.Create(items, totalCount, page, pageSize);
     }
 
     public async Task<IEnumerable<Meter>> GetByCustomerIdAsync(Guid customerId)

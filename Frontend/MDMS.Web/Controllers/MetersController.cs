@@ -1,10 +1,12 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Services;
 
 namespace MDMS.Web.Controllers;
 
+[Authorize]
 public class MetersController : Controller
 {
     private readonly IMdmsApiClient _apiClient;

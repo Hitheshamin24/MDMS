@@ -50,6 +50,11 @@ public class AuthController : ControllerBase
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
+        if (!IsTrustedRequestOrigin())
+        {
+            return Forbid();
+        }
+
         if (!Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshToken) ||
             string.IsNullOrWhiteSpace(refreshToken))
         {
@@ -79,6 +84,11 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        if (!IsTrustedRequestOrigin())
+        {
+            return Forbid();
+        }
+
         if (Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshToken) &&
             !string.IsNullOrWhiteSpace(refreshToken))
         {
@@ -214,6 +224,36 @@ public class AuthController : ControllerBase
             Path = "/api/auth",
             Expires = expires
         };
+    }
+
+    private bool IsTrustedRequestOrigin()
+    {
+        var candidate = Request.Headers.Origin.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(candidate))
+            candidate = Request.Headers.Referer.FirstOrDefault();
+
+        if (string.IsNullOrWhiteSpace(candidate))
+            return true;
+
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var requestOriginUri))
+            return false;
+
+        var requestAuthority = requestOriginUri.GetLeftPart(UriPartial.Authority);
+        var selfAuthority = $"{Request.Scheme}://{Request.Host}";
+        if (string.Equals(requestAuthority, selfAuthority, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var allowedOrigins = _configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>()
+            ?? [_configuration["Frontend:BaseUrl"] ?? "http://localhost:5137"];
+
+        return allowedOrigins.Any(origin =>
+            Uri.TryCreate(origin, UriKind.Absolute, out var allowedUri) &&
+            string.Equals(
+                requestAuthority,
+                allowedUri.GetLeftPart(UriPartial.Authority),
+                StringComparison.OrdinalIgnoreCase));
     }
 
     private string? GetClientIpAddress()

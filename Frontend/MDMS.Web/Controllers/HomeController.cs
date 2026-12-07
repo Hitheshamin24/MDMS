@@ -1,10 +1,12 @@
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Models.ViewModels;
 using MDMS.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Web.Controllers;
 
+[Authorize]
 public class HomeController : Controller
 {
     private readonly IMdmsApiClient apiClient;
@@ -14,7 +16,10 @@ public class HomeController : Controller
     }
     public async Task<IActionResult> Index()
     {
-        var users = await apiClient.GetAsync<List<UserDto>>("api/Users");
+        var isAdmin = User.IsInRole("EnterpriseAdmin") || User.IsInRole("ZoneAdmin");
+        var users = isAdmin
+            ? await apiClient.GetAsync<List<UserDto>>("api/Users")
+            : new List<UserDto>();
         var meters = await apiClient.GetAsync<List<MeterDto>>("api/Meters");
         var zones = await apiClient.GetAsync<List<ZoneDto>>("api/Zone");
         var bills = await apiClient.GetAsync<List<BillDto>>("api/Bills");

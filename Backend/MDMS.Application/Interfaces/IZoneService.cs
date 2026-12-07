@@ -9,6 +9,8 @@ public interface IZoneService
 
     Task<IEnumerable<ZoneDto>> GetAllAsync();
 
+    Task<PagedResult<ZoneDto>> GetPagedAsync(ZoneQueryRequest query, Guid? scopedZoneId = null);
+
     Task<ZoneDto?> GetByAdminIdAsync(Guid adminId);
 
     Task<ServiceResult<ZoneDto>> CreateAsync(CreateZoneRequest request, Guid? actorUserId);

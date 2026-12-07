@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Dashboard";
+    var isAdmin = User.IsInRole("EnterpriseAdmin") || User.IsInRole("ZoneAdmin");
 }
 
 <div class="container-fluid py-4">
@@ -15,15 +16,18 @@
     <!-- Statistics -->
     <div class="row g-4 mb-4">
 
-        <div class="col-md-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Total Users</p>
-                    <h2 class="fw-bold">@Model.TotalUsers</h2>
-                    <small class="text-muted">Registered users</small>
+        @if (isAdmin)
+        {
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <p class="text-muted mb-2">Total Users</p>
+                        <h2 class="fw-bold">@Model.TotalUsers</h2>
+                        <small class="text-muted">Registered users</small>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
 
         <div class="col-md-6 col-xl-3">
             <div class="card border-0 shadow-sm h-100">
@@ -77,41 +81,44 @@
 
     </div>
 
-    <!-- Recent Users -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-bold">Recent Users</h5>
-        </div>
+    @if (isAdmin)
+    {
+        <!-- Recent Users -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Recent Users</h5>
+            </div>
 
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Zone</th>
-                        <th>Role</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var user in Model.Users.Take(5))
-                    {
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
                         <tr>
-                            <td>@user.FullName</td>
-                            <td>@user.Email</td>
-                            <td>@user.Phone</td>
-                            <td>@user.ZoneName</td>
-                            <td>
-                                @(user.Role == 2 ? "Zone Admin" :
-                                  user.Role == 3 ? "Enterprise Admin" : "Customer")
-                            </td>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Zone</th>
+                            <th>Role</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Users.Take(5))
+                        {
+                            <tr>
+                                <td>@user.FullName</td>
+                                <td>@user.Email</td>
+                                <td>@user.Phone</td>
+                                <td>@user.ZoneName</td>
+                                <td>
+                                    @(user.Role == 2 ? "Zone Admin" :
+                                      user.Role == 3 ? "Enterprise Admin" : "Customer")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
+    }
 
     <!-- Recent Meters -->
     <div class="card border-0 shadow-sm mb-4">

@@ -10,6 +10,8 @@ public interface IMeterService
 
     Task<IEnumerable<MeterDto>> GetAllAsync();
 
+    Task<PagedResult<MeterDto>> GetPagedAsync(MeterQueryRequest query);
+
     Task<IEnumerable<MeterDto>> GetByCustomerIdAsync(Guid customerId);
 
     Task<IEnumerable<MeterDto>> GetByZoneIdAsync(Guid zoneId);

@@ -46,6 +46,40 @@ public class MetersController : ControllerBase
         return Ok(await _meterService.GetByCustomerIdAsync(customerId));
     }
 
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetPaged([FromQuery] MeterQueryRequest query)
+    {
+        if (_currentUser.IsZoneAdmin)
+        {
+            if (_currentUser.ZoneId is not Guid zoneId)
+                return Forbid();
+
+            if (query.ZoneId.HasValue && query.ZoneId.Value != zoneId)
+                return Forbid();
+
+            query.ZoneId = zoneId;
+        }
+        else if (_currentUser.IsCustomer)
+        {
+            if (_currentUser.UserId is not Guid customerId)
+                return Forbid();
+
+            if (query.CustomerId.HasValue && query.CustomerId.Value != customerId)
+                return Forbid();
+
+            if (query.ZoneId.HasValue && query.ZoneId.Value != _currentUser.ZoneId)
+                return Forbid();
+
+            query.CustomerId = customerId;
+        }
+        else if (!_currentUser.IsEnterpriseAdmin)
+        {
+            return Forbid();
+        }
+
+        return Ok(await _meterService.GetPagedAsync(query));
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {

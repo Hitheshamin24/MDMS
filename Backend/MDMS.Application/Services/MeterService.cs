@@ -39,6 +39,17 @@ public class MeterService : IMeterService
         return meters.Select(MapToDto);
     }
 
+    public async Task<PagedResult<MeterDto>> GetPagedAsync(MeterQueryRequest query)
+    {
+        var paged = await _meterRepository.GetPagedAsync(query);
+
+        return PagedResult<MeterDto>.Create(
+            paged.Items.Select(MapToDto).ToList(),
+            paged.TotalCount,
+            paged.Page,
+            paged.PageSize);
+    }
+
     public async Task<IEnumerable<MeterDto>> GetByCustomerIdAsync(Guid customerId)
     {
         var meters = await _meterRepository.GetByCustomerIdAsync(customerId);
