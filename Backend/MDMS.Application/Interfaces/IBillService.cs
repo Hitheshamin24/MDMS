@@ -1,3 +1,4 @@
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.Bills;
 using MDMS.Domain.Enums;
 
@@ -8,6 +9,8 @@ public interface IBillService
     Task<BillDto?> GetByIdAsync(Guid id);
 
     Task<IEnumerable<BillDto>> GetAllAsync();
+
+    Task<PagedResult<BillDto>> GetPagedAsync(BillQueryRequest query);
 
     Task<IEnumerable<BillDto>> GetByCustomerIdAsync(Guid customerId);
 

@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.Bills;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +46,40 @@ public class BillsController : ControllerBase
             return Ok(await _billService.GetByCustomerIdAsync(customerId));
 
         return Forbid();
+    }
+
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetPaged([FromQuery] BillQueryRequest query)
+    {
+        if (_currentUser.IsZoneAdmin)
+        {
+            if (_currentUser.ZoneId is not Guid zoneId)
+                return Forbid();
+
+            if (query.ZoneId.HasValue && query.ZoneId.Value != zoneId)
+                return Forbid();
+
+            query.ZoneId = zoneId;
+        }
+        else if (_currentUser.IsCustomer)
+        {
+            if (_currentUser.UserId is not Guid customerId)
+                return Forbid();
+
+            if (query.CustomerId.HasValue && query.CustomerId.Value != customerId)
+                return Forbid();
+
+            if (query.ZoneId.HasValue && query.ZoneId.Value != _currentUser.ZoneId)
+                return Forbid();
+
+            query.CustomerId = customerId;
+        }
+        else if (!_currentUser.IsEnterpriseAdmin)
+        {
+            return Forbid();
+        }
+
+        return Ok(await _billService.GetPagedAsync(query));
     }
 
     [HttpGet("{id:guid}")]

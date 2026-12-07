@@ -10,6 +10,7 @@ using MDMS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace MDMS.Infrastructure.Identity;
 
@@ -25,6 +26,7 @@ public class AuthService : IAuthService
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IEmailService _emailService;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -32,7 +34,8 @@ public class AuthService : IAuthService
         ApplicationDbContext context,
         IJwtTokenService jwtTokenService,
         IEmailService emailService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ILogger<AuthService> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -40,6 +43,7 @@ public class AuthService : IAuthService
         _jwtTokenService = jwtTokenService;
         _emailService = emailService;
         _configuration = configuration;
+        _logger = logger;
     }
 
     public async Task<AuthSessionResult?> LoginAsync(LoginRequest request, string? ipAddress = null)
@@ -271,25 +275,42 @@ public class AuthService : IAuthService
         );
 
         if (identityUser == null)
+        {
+            _logger.LogWarning("SetPassword failed: Identity user not found for {Email}", request.Email);
             return false;
+        }
 
         var domainUser = await _context.DomainUsers
             .FirstOrDefaultAsync(u => u.Id == identityUser.DomainUserId);
 
         if (domainUser == null ||
             domainUser.Status != UserStatus.Active)
+        {
+            _logger.LogWarning("SetPassword failed: Domain user missing or inactive for {Email}", request.Email);
             return false;
+        }
 
         // SetPasswordAsync is intended for users without a password.
         // Reject requests if a password has already been configured.
         if (await _userManager.HasPasswordAsync(identityUser))
+        {
+            _logger.LogWarning("SetPassword failed: Account already has a password for {Email}", request.Email);
             return false;
+        }
 
         var result = await _userManager.ResetPasswordAsync(
             identityUser,
             request.Token,
             request.NewPassword
         );
+
+        if (!result.Succeeded)
+        {
+            _logger.LogWarning(
+                "SetPassword failed for {Email}: {Errors}",
+                request.Email,
+                string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Description}")));
+        }
 
         return result.Succeeded;
     }

@@ -1,3 +1,4 @@
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.Alerts;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
@@ -26,6 +27,17 @@ public class AlertService : IAlertService
         var alerts = await _alertRepository.GetAllAsync();
 
         return alerts.Select(MapToDto);
+    }
+
+    public async Task<PagedResult<AlertDto>> GetPagedAsync(AlertQueryRequest query)
+    {
+        var paged = await _alertRepository.GetPagedAsync(query);
+
+        return PagedResult<AlertDto>.Create(
+            paged.Items.Select(MapToDto).ToList(),
+            paged.TotalCount,
+            paged.Page,
+            paged.PageSize);
     }
 
     public async Task<IEnumerable<AlertDto>> GetByZoneIdAsync(Guid zoneId)

@@ -1,3 +1,5 @@
+using MDMS.Application.Common;
+using MDMS.Application.DTOs.Users;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
@@ -28,6 +30,54 @@ public class UserRepository : IUserRepository
             .Include(u => u.Zone)
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task<PagedResult<User>> GetPagedAsync(UserQueryRequest query)
+    {
+        IQueryable<User> q = _context.DomainUsers
+            .Include(u => u.Zone)
+            .AsNoTracking();
+
+        if (query.ZoneId.HasValue)
+            q = q.Where(u => u.ZoneId == query.ZoneId.Value);
+
+        if (query.Role.HasValue)
+            q = q.Where(u => u.Role == query.Role.Value);
+
+        if (query.Status.HasValue)
+            q = q.Where(u => u.Status == query.Status.Value);
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = $"%{query.Search.Trim()}%";
+            q = q.Where(u =>
+                EF.Functions.ILike(u.FullName, pattern) ||
+                EF.Functions.ILike(u.Email, pattern) ||
+                EF.Functions.ILike(u.Phone, pattern) ||
+                (u.Zone != null && EF.Functions.ILike(u.Zone.Name, pattern)));
+        }
+
+        q = (query.SortBy?.Trim().ToLowerInvariant(), query.IsDescending) switch
+        {
+            ("email", false) => q.OrderBy(u => u.Email),
+            ("email", true) => q.OrderByDescending(u => u.Email),
+            ("role", false) => q.OrderBy(u => u.Role).ThenBy(u => u.FullName),
+            ("role", true) => q.OrderByDescending(u => u.Role).ThenBy(u => u.FullName),
+            ("status", false) => q.OrderBy(u => u.Status).ThenBy(u => u.FullName),
+            ("status", true) => q.OrderByDescending(u => u.Status).ThenBy(u => u.FullName),
+            ("zonename", false) => q.OrderBy(u => u.Zone != null ? u.Zone.Name : string.Empty).ThenBy(u => u.FullName),
+            ("zonename", true) => q.OrderByDescending(u => u.Zone != null ? u.Zone.Name : string.Empty).ThenBy(u => u.FullName),
+            ("createdat", false) => q.OrderBy(u => u.CreatedAt),
+            ("createdat", true) => q.OrderByDescending(u => u.CreatedAt),
+            (_, true) => q.OrderByDescending(u => u.FullName),
+            _ => q.OrderBy(u => u.FullName)
+        };
+
+        var page = query.NormalizedPage;
+        var pageSize = query.NormalizedPageSize;
+        var (items, totalCount) = await q.ToPagedListAsync(page, pageSize);
+
+        return PagedResult<User>.Create(items, totalCount, page, pageSize);
     }
 
     public async Task<IEnumerable<User>> GetByZoneIdAsync(Guid zoneId)

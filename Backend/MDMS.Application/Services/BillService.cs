@@ -1,3 +1,4 @@
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.Bills;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
@@ -26,6 +27,17 @@ public class BillService : IBillService
         var bills = await _billRepository.GetAllAsync();
 
         return bills.Select(MapToDto);
+    }
+
+    public async Task<PagedResult<BillDto>> GetPagedAsync(BillQueryRequest query)
+    {
+        var paged = await _billRepository.GetPagedAsync(query);
+
+        return PagedResult<BillDto>.Create(
+            paged.Items.Select(MapToDto).ToList(),
+            paged.TotalCount,
+            paged.Page,
+            paged.PageSize);
     }
 
     public async Task<IEnumerable<BillDto>> GetByCustomerIdAsync(Guid customerId)

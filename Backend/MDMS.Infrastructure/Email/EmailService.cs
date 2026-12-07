@@ -38,10 +38,11 @@ public class EmailService : IEmailService
             if (string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase))
             {
                 _logger.LogInformation(
-                    "SMTP not configured (Development fallback). Email to {ToEmail} | Subject: {Subject} | Body: {Body}",
+                    "SMTP not configured (Development fallback). Email to {ToEmail} | Subject: {Subject}{NewLine}{Body}",
                     toEmail,
                     subject,
-                    htmlBody);
+                    Environment.NewLine,
+                    WebUtility.HtmlDecode(htmlBody));
                 return;
             }
 

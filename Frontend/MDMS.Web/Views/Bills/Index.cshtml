@@ -74,6 +74,7 @@
                         <th>Amount</th>
                         <th>Due Date</th>
                         <th>Status</th>
+                        <th>PDF</th>
                     </tr>
                 </thead>
 
@@ -105,13 +106,18 @@
                                     })
                                 </span>
                             </td>
+                            <td>
+                                <a asp-action="DownloadPdf" asp-route-id="@bill.Id" class="btn btn-sm btn-outline-primary">
+                                    Download PDF
+                                </a>
+                            </td>
                         </tr>
                     }
 
                     @if (!Model.Any())
                     {
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">
+                            <td colspan="7" class="text-center text-muted py-4">
                                 No bills found.
                             </td>
                         </tr>

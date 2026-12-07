@@ -19,6 +19,9 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IZoneSettingsService, ZoneSettingsService>();
         services.AddScoped<IEnterpriseSettingsService, EnterpriseSettingsService>();
+        services.AddScoped<ICsvService, CsvService>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IMapService, MapService>();
         return services;
     }
 }

@@ -1,3 +1,4 @@
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.AuditLogs;
 
 namespace MDMS.Application.Interfaces;
@@ -7,6 +8,8 @@ public interface IAuditLogService
     Task<AuditLogDto?> GetByIdAsync(Guid id);
 
     Task<IEnumerable<AuditLogDto>> GetAllAsync();
+
+    Task<PagedResult<AuditLogDto>> GetPagedAsync(AuditLogQueryRequest query);
 
     Task<IEnumerable<AuditLogDto>> GetByUserIdAsync(Guid userId);
 

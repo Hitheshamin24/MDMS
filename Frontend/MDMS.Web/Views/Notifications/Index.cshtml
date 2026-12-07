@@ -1,49 +1,74 @@
-@model List<MDMS.Web.Models.DTOs.NotificationDto>
+@model MDMS.Web.Models.ViewModels.NotificationsViewModel
 
 @{
     ViewData["Title"] = "Notifications";
-    var unreadCount = Model.Count(n => !n.IsRead);
-    var readCount = Model.Count(n => n.IsRead);
+    var totalCount = Model.Notifications.Count;
+    var myUnread = Model.UnreadCount;
+    var readCount = Model.Notifications.Count(n => n.IsRead);
 }
 
-<div class="container-fluid">
+<div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="fw-bold mb-1">Notifications</h2>
             <p class="text-muted mb-0">
-                View system updates and user notifications.
+                View system updates and manage email/SMS preferences.
             </p>
         </div>
 
-        <span class="badge bg-primary fs-6">
-            Total: @Model.Count
-        </span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-danger fs-6">Unread: @myUnread</span>
+            <form asp-action="MarkAllAsRead" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(myUnread == 0)">
+                    Mark All as Read
+                </button>
+            </form>
+        </div>
     </div>
+
+    @if (TempData["StatusMessage"] is string statusMsg)
+    {
+        <div class="alert alert-success py-2 small">@statusMsg</div>
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <div class="alert alert-danger py-2 small">@errMsg</div>
+    }
 
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Total Notifications</p>
-                    <h3 class="fw-bold mb-0">@Model.Count</h3>
+                    <p class="text-muted mb-1">Total Visible</p>
+                    <h3 class="fw-bold mb-0">@totalCount</h3>
                 </div>
             </div>
         </div>
 
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Unread</p>
-                    <h3 class="fw-bold text-danger mb-0">@unreadCount</h3>
+                    <p class="text-muted mb-1">Your Unread</p>
+                    <h3 class="fw-bold text-danger mb-0">@myUnread</h3>
                 </div>
             </div>
         </div>
 
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Read</p>
-                    <h3 class="fw-bold text-success mb-0">@readCount</h3>
+                    <p class="text-muted mb-1">Delivery Preferences</p>
+                    <form asp-action="UpdatePreferences" method="post" class="d-flex align-items-center gap-3 flex-wrap">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="emailEnabled" name="emailEnabled" value="true" checked="@Model.Preferences.EmailEnabled" />
+                            <label class="form-check-label" for="emailEnabled">Email</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="smsEnabled" name="smsEnabled" value="true" checked="@Model.Preferences.SmsEnabled" />
+                            <label class="form-check-label" for="smsEnabled">SMS (Simulated)</label>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary ms-auto">Save</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -57,48 +82,45 @@
                         <tr>
                             <th>Title</th>
                             <th>Message</th>
-                            <th>User ID</th>
                             <th>Type</th>
                             <th>Status</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
 
                     <tbody>
-                        @if (Model.Any())
+                        @if (Model.Notifications.Any())
                         {
-                            @foreach (var notification in Model)
+                            @foreach (var notification in Model.Notifications)
                             {
                                 <tr>
-                                    <td class="fw-semibold">
-                                        @notification.Title
-                                    </td>
-
+                                    <td class="fw-semibold">@notification.Title</td>
                                     <td>@notification.Message</td>
-
                                     <td>
-                                        <small class="text-muted">
-                                            @notification.UserId
-                                        </small>
+                                        <span class="badge bg-secondary">@notification.Type</span>
                                     </td>
-
-                                    <td>
-                                        <span class="badge bg-secondary">
-                                            @notification.Type
-                                        </span>
-                                    </td>
-
                                     <td>
                                         @if (notification.IsRead)
                                         {
-                                            <span class="badge bg-success">
-                                                Read
-                                            </span>
+                                            <span class="badge bg-success">Read</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-warning text-dark">
-                                                Unread
-                                            </span>
+                                            <span class="badge bg-warning text-dark">Unread</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!notification.IsRead)
+                                        {
+                                            <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                                    Mark as Read
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">—</span>
                                         }
                                     </td>
                                 </tr>
@@ -107,8 +129,7 @@
                         else
                         {
                             <tr>
-                                <td colspan="5"
-                                    class="text-center text-muted py-4">
+                                <td colspan="5" class="text-center text-muted py-4">
                                     No notifications found.
                                 </td>
                             </tr>

@@ -1,4 +1,7 @@
+using MDMS.API.Extensions;
+using MDMS.Application.DTOs.Notifications;
 using MDMS.Application.Interfaces;
+using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,5 +74,78 @@ public class NotificationsController : ControllerBase
             await _notificationService.GetUnreadByUserIdAsync(userId);
 
         return Ok(notifications);
+    }
+
+    [HttpGet("me/unread-count")]
+    public async Task<IActionResult> GetMyUnreadCount()
+    {
+        if (_currentUser.UserId is not Guid userId)
+            return Unauthorized();
+
+        var unreadCount = await _notificationService.GetUnreadCountAsync(userId);
+        return Ok(new { unreadCount });
+    }
+
+    [HttpPatch("{id:guid}/read")]
+    public async Task<IActionResult> MarkAsRead(Guid id)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _notificationService.MarkAsReadAsync(
+            id,
+            _currentUser.UserId,
+            actorRole);
+
+        return this.ToActionResult(result);
+    }
+
+    [HttpPatch("me/read-all")]
+    public async Task<IActionResult> MarkAllAsRead()
+    {
+        if (_currentUser.UserId is not Guid userId)
+            return Unauthorized();
+
+        var updatedCount = await _notificationService.MarkAllAsReadAsync(userId);
+        return Ok(new { markedAsRead = updatedCount });
+    }
+
+    [HttpGet("me/preferences")]
+    public async Task<IActionResult> GetMyPreferences()
+    {
+        if (_currentUser.UserId is not Guid userId)
+            return Unauthorized();
+
+        return Ok(await _notificationService.GetPreferencesAsync(userId));
+    }
+
+    [HttpPut("me/preferences")]
+    public async Task<IActionResult> UpdateMyPreferences(
+        [FromBody] UpdateNotificationPreferenceRequest request)
+    {
+        if (_currentUser.UserId is not Guid userId)
+            return Unauthorized();
+
+        var updated = await _notificationService.UpdatePreferencesAsync(userId, request);
+        return Ok(updated);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPost]
+    public async Task<IActionResult> Send([FromBody] SendNotificationRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _notificationService.CreateAndDispatchAsync(
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        if (!result.Succeeded)
+            return this.ToActionResult(result);
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 }

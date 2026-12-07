@@ -1,0 +1,151 @@
+@using System.Text.Json
+@model MDMS.Web.Models.ViewModels.EnterpriseMapViewModel
+@{
+    ViewData["Title"] = "Enterprise Map";
+    var isAdmin = User.IsInRole("EnterpriseAdmin") || User.IsInRole("ZoneAdmin");
+}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Enterprise Map</h2>
+            <p class="text-muted mb-0">Interactive zone and meter map scoped to your permissions.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <span class="badge bg-primary">Zones: @Model.Zones.Count</span>
+            <span class="badge bg-success">Meters: @Model.Meters.Count</span>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-2">
+            <div id="enterpriseMap" style="height: 480px; width: 100%; border-radius: 8px;"></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Visible Zones</h5>
+        </div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Zone</th>
+                        <th>Location</th>
+                        <th>Pincode</th>
+                        @if (isAdmin)
+                        {
+                            <th>Assigned Admin</th>
+                        }
+                        <th>Active Meters</th>
+                        <th>Open Alerts</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var zone in Model.Zones)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@zone.Name</td>
+                            <td>@zone.Location</td>
+                            <td>@zone.Pincode</td>
+                            @if (isAdmin)
+                            {
+                                <td>@(zone.AssignedAdminName ?? "-")</td>
+                            }
+                            <td>@zone.ActiveMeters</td>
+                            <td>@zone.OpenAlerts</td>
+                            <td>
+                                <span class="badge @(zone.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(zone.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Zones.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No zones available.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        (function () {
+            if (typeof L === "undefined") return;
+
+            const zones = @Html.Raw(JsonSerializer.Serialize(Model.Zones));
+            const meters = @Html.Raw(JsonSerializer.Serialize(Model.Meters));
+
+            const escapeHtml = (str) => String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+
+            const map = L.map("enterpriseMap").setView([12.9716, 76.5], 7);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 18,
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            const bounds = [];
+
+            zones.forEach(z => {
+                bounds.push([z.Latitude, z.Longitude]);
+                const adminLine = z.AssignedAdminName
+                    ? `<br/>Admin: ${escapeHtml(z.AssignedAdminName)}`
+                    : "";
+
+                L.circle([z.Latitude, z.Longitude], {
+                    color: z.IsActive ? "#2563eb" : "#64748b",
+                    fillColor: z.IsActive ? "#3b82f6" : "#94a3b8",
+                    fillOpacity: 0.15,
+                    radius: 8000
+                }).addTo(map);
+
+                L.marker([z.Latitude, z.Longitude])
+                    .addTo(map)
+                    .bindPopup(
+                        `<strong>${escapeHtml(z.Name)}</strong><br/>` +
+                        `${escapeHtml(z.Location)} (${escapeHtml(z.Pincode)})` +
+                        adminLine +
+                        `<br/>Active Meters: ${z.ActiveMeters} | Open Alerts: ${z.OpenAlerts}`
+                    );
+            });
+
+            meters.forEach(m => {
+                bounds.push([m.Latitude, m.Longitude]);
+                const customerLine = m.CustomerName
+                    ? `<br/>Customer: ${escapeHtml(m.CustomerName)}`
+                    : "";
+
+                L.circleMarker([m.Latitude, m.Longitude], {
+                    radius: 6,
+                    color: m.Status === 1 ? "#16a34a" : "#dc2626",
+                    fillColor: m.Status === 1 ? "#22c55e" : "#ef4444",
+                    fillOpacity: 0.85
+                }).addTo(map)
+                  .bindPopup(
+                      `<strong>${escapeHtml(m.MeterNumber)}</strong><br/>` +
+                      `Zone: ${escapeHtml(m.ZoneName)}<br/>` +
+                      `Tariff: ${escapeHtml(m.TariffCategory)}` +
+                      customerLine
+                  );
+            });
+
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+            }
+        })();
+    </script>
+}

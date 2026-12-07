@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.AuditLogs;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,30 @@ public class AuditLogsController : ControllerBase
             return Forbid();
 
         return Ok(await _auditLogService.GetByZoneIdAsync(zoneId));
+    }
+
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetPaged([FromQuery] AuditLogQueryRequest query)
+    {
+        if (query.StartDate.HasValue && query.EndDate.HasValue && query.StartDate > query.EndDate)
+            return BadRequest("Start date cannot be later than end date.");
+
+        if (_currentUser.IsZoneAdmin)
+        {
+            if (_currentUser.ZoneId is not Guid zoneId)
+                return Forbid();
+
+            if (query.ZoneId.HasValue && query.ZoneId.Value != zoneId)
+                return Forbid();
+
+            query.ZoneId = zoneId;
+        }
+        else if (!_currentUser.IsEnterpriseAdmin)
+        {
+            return Forbid();
+        }
+
+        return Ok(await _auditLogService.GetPagedAsync(query));
     }
 
     [HttpGet("{id:guid}")]

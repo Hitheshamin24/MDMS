@@ -1,6 +1,7 @@
 using MDMS.Application.Interfaces;
 using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Identity;
+using MDMS.Infrastructure.Notifications;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -51,8 +52,10 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IZoneSettingsRepository, ZoneSettingsRepository>();
         services.AddScoped<IEnterpriseSettingsRepository, EnterpriseSettingsRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
         services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<ISmsService, SimulatedSmsService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IAuthService,AuthService>();
         return services;

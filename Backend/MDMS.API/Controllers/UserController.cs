@@ -40,6 +40,29 @@ public class UsersController : ControllerBase
         return Ok(zoneUsers);
     }
 
+    [Authorize(Policy = "AdminAccess")]
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetPaged([FromQuery] UserQueryRequest query)
+    {
+        var scopeError = ApplyZoneAdminScope(query);
+        if (scopeError is not null)
+            return scopeError;
+
+        return Ok(await _userService.GetPagedAsync(query));
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpGet("customers/paged")]
+    public async Task<IActionResult> GetCustomersPaged([FromQuery] UserQueryRequest query)
+    {
+        var scopeError = ApplyZoneAdminScope(query);
+        if (scopeError is not null)
+            return scopeError;
+
+        query.Role = UserRole.Customer;
+        return Ok(await _userService.GetPagedAsync(query));
+    }
+
     [HttpGet("me")]
     public async Task<IActionResult> GetMe()
     {
@@ -171,5 +194,20 @@ public class UsersController : ControllerBase
             _currentUser.ZoneId);
 
         return this.ToActionResult(result);
+    }
+
+    private IActionResult? ApplyZoneAdminScope(UserQueryRequest query)
+    {
+        if (!_currentUser.IsZoneAdmin)
+            return null;
+
+        if (_currentUser.ZoneId is not Guid zoneId)
+            return Forbid();
+
+        if (query.ZoneId.HasValue && query.ZoneId.Value != zoneId)
+            return Forbid();
+
+        query.ZoneId = zoneId;
+        return null;
     }
 }

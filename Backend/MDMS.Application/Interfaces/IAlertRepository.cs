@@ -1,3 +1,5 @@
+using MDMS.Application.Common;
+using MDMS.Application.DTOs.Alerts;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 
@@ -8,6 +10,8 @@ public interface IAlertRepository
     Task<Alert?> GetByIdAsync(Guid id);
 
     Task<IEnumerable<Alert>> GetAllAsync();
+
+    Task<PagedResult<Alert>> GetPagedAsync(AlertQueryRequest query);
 
     Task<IEnumerable<Alert>> GetByZoneIdAsync(Guid zoneId);
 

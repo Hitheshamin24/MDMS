@@ -10,6 +10,8 @@ public interface IUserService
 
     Task<IEnumerable<UserDto>> GetAllAsync();
 
+    Task<PagedResult<UserDto>> GetPagedAsync(UserQueryRequest query);
+
     Task<IEnumerable<UserDto>> GetByZoneIdAsync(Guid zoneId);
 
     Task<IEnumerable<UserDto>> GetCustomersAsync();

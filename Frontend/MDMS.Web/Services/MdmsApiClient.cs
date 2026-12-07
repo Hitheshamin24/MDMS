@@ -44,6 +44,36 @@ public class MdmsApiClient : IMdmsApiClient
         return await response.Content.ReadFromJsonAsync<T>(JsonOptions);
     }
 
+    public async Task<ApiFileResult> GetFileAsync(string endpoint, string defaultFileName = "download")
+    {
+        using var response = await SendAuthenticatedAsync(HttpMethod.Get, endpoint, null);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return new ApiFileResult
+            {
+                Succeeded = false,
+                StatusCode = response.StatusCode,
+                ErrorMessage = await ExtractErrorMessageAsync(response, "File download failed.")
+            };
+        }
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
+                       ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"')
+                       ?? defaultFileName;
+
+        return new ApiFileResult
+        {
+            Succeeded = true,
+            StatusCode = response.StatusCode,
+            Bytes = bytes,
+            ContentType = contentType,
+            FileName = fileName
+        };
+    }
+
     public Task<ApiCallResult<T>> PostAsync<T>(string endpoint, object? payload = null)
         => SendForResultAsync<T>(HttpMethod.Post, endpoint, payload);
 

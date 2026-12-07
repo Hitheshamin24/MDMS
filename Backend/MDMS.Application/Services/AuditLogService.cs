@@ -1,3 +1,4 @@
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.AuditLogs;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
@@ -25,6 +26,17 @@ public class AuditLogService : IAuditLogService
         var logs = await _auditLogRepository.GetAllAsync();
 
         return logs.Select(MapToDto);
+    }
+
+    public async Task<PagedResult<AuditLogDto>> GetPagedAsync(AuditLogQueryRequest query)
+    {
+        var paged = await _auditLogRepository.GetPagedAsync(query);
+
+        return PagedResult<AuditLogDto>.Create(
+            paged.Items.Select(MapToDto).ToList(),
+            paged.TotalCount,
+            paged.Page,
+            paged.PageSize);
     }
 
     public async Task<IEnumerable<AuditLogDto>> GetByUserIdAsync(Guid userId)

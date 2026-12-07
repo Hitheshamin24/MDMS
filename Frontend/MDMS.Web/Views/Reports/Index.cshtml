@@ -1,0 +1,312 @@
+@using System.Text.Json
+@model MDMS.Web.Models.ViewModels.ReportsDashboardViewModel
+@{
+    ViewData["Title"] = "Reports & Analytics";
+    var isEnterpriseAdmin = User.IsInRole("EnterpriseAdmin");
+    var isAdmin = isEnterpriseAdmin || User.IsInRole("ZoneAdmin");
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h2 class="fw-bold">Reports &amp; Analytics</h2>
+        <p class="text-muted mb-0">Consumption trends, enterprise comparison, audit summaries, and CSV exports.</p>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" asp-action="Index" class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                @if (isAdmin)
+                {
+                    <div class="col-md-3">
+                        <label class="form-label">Zone</label>
+                        <select name="zoneId" class="form-select">
+                            @foreach (var zone in Model.Zones)
+                            {
+                                <option value="@zone.Id" selected="@(Model.SelectedZoneId == zone.Id)">@zone.Name</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="col-md-3">
+                    <label class="form-label">Meter</label>
+                    <select name="meterId" class="form-select">
+                        @foreach (var meter in Model.Meters)
+                        {
+                            <option value="@meter.Id" selected="@(Model.SelectedMeterId == meter.Id)">@meter.MeterNumber (@meter.ZoneName)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Granularity</label>
+                    <select name="granularity" class="form-select">
+                        @foreach (var g in new[] { "Day", "Week", "Month", "Year" })
+                        {
+                            <option value="@g" selected="@(Model.Granularity == g)">@g</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="startDate" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="endDate" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Apply Filters</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (isEnterpriseAdmin && Model.EnterpriseComparison is not null)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Enterprise Zone Comparison</h5>
+                <a asp-action="ExportEnterpriseCsv"
+                   asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
+                   class="btn btn-sm btn-outline-success">Export CSV</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded">
+                            <small class="text-muted">Total Consumption</small>
+                            <h4 class="fw-bold mb-0">@Model.EnterpriseComparison.TotalConsumption.ToString("N2") kWh</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded">
+                            <small class="text-muted">Total Billed</small>
+                            <h4 class="fw-bold mb-0">₹@Model.EnterpriseComparison.TotalBilledAmount.ToString("N2")</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded">
+                            <small class="text-muted">Paid</small>
+                            <h4 class="fw-bold text-success mb-0">₹@Model.EnterpriseComparison.TotalPaidAmount.ToString("N2")</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded">
+                            <small class="text-muted">Outstanding</small>
+                            <h4 class="fw-bold text-warning mb-0">₹@Model.EnterpriseComparison.TotalOutstandingAmount.ToString("N2")</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <canvas id="enterpriseComparisonChart" height="90" class="mb-4"></canvas>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Zone</th>
+                                <th>Location</th>
+                                <th>Active Meters</th>
+                                <th>Consumption (kWh)</th>
+                                <th>Total Billed</th>
+                                <th>Paid</th>
+                                <th>Outstanding</th>
+                                <th>Alerts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.EnterpriseComparison.Zones)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.ZoneName</td>
+                                    <td>@item.Location</td>
+                                    <td>@item.ActiveMeters</td>
+                                    <td>@item.TotalConsumption.ToString("N2")</td>
+                                    <td>₹@item.TotalBilledAmount.ToString("N2")</td>
+                                    <td class="text-success">₹@item.PaidAmount.ToString("N2")</td>
+                                    <td class="text-warning">₹@item.PendingOrOverdueAmount.ToString("N2")</td>
+                                    <td>@item.AlertCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (isAdmin && Model.ZoneReport is not null)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 fw-bold">Zone Consumption — @Model.ZoneReport.ZoneName (@Model.Granularity)</h5>
+                    <small class="text-muted">
+                        Total: @Model.ZoneReport.TotalConsumption.ToString("N2") kWh |
+                        Cost: ₹@Model.ZoneReport.TotalCost.ToString("N2") |
+                        Active Meters: @Model.ZoneReport.ActiveMeterCount
+                    </small>
+                </div>
+                <a asp-action="ExportZoneCsv"
+                   asp-route-zoneId="@Model.ZoneReport.ZoneId"
+                   asp-route-granularity="@Model.Granularity"
+                   asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
+                   class="btn btn-sm btn-outline-success">Export CSV</a>
+            </div>
+            <div class="card-body">
+                <canvas id="zoneConsumptionChart" height="90"></canvas>
+            </div>
+        </div>
+    }
+
+    @if (Model.MeterReport is not null)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 fw-bold">Meter Consumption — @Model.MeterReport.MeterNumber (@Model.Granularity)</h5>
+                    <small class="text-muted">
+                        Customer: @Model.MeterReport.CustomerName |
+                        Total: @Model.MeterReport.TotalConsumption.ToString("N2") kWh |
+                        Total Billed: ₹@Model.MeterReport.TotalBilledAmount.ToString("N2") |
+                        Latest Reading: @(Model.MeterReport.LatestReadingValue?.ToString("N2") ?? "-")
+                    </small>
+                </div>
+                <a asp-action="ExportMeterCsv"
+                   asp-route-meterId="@Model.MeterReport.MeterId"
+                   asp-route-granularity="@Model.Granularity"
+                   asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
+                   class="btn btn-sm btn-outline-success">Export CSV</a>
+            </div>
+            <div class="card-body">
+                <canvas id="meterConsumptionChart" height="90"></canvas>
+            </div>
+        </div>
+    }
+
+    @if (isAdmin && Model.AuditSummary is not null)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 fw-bold">Audit Activity Summary</h5>
+                    <small class="text-muted">
+                        Total: @Model.AuditSummary.TotalEvents |
+                        Success: @Model.AuditSummary.SuccessCount |
+                        Failed: @Model.AuditSummary.FailedCount
+                    </small>
+                </div>
+                <a asp-action="ExportAuditCsv"
+                   asp-route-zoneId="@(isEnterpriseAdmin ? Model.SelectedZoneId : null)"
+                   asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
+                   class="btn btn-sm btn-outline-success">Export CSV</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="fw-semibold">By Action</h6>
+                        <ul class="list-group list-group-flush">
+                            @foreach (var item in Model.AuditSummary.ByAction)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>@item.Key</span>
+                                    <span class="badge bg-primary rounded-pill">@item.Count</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-semibold">By Resource</h6>
+                        <ul class="list-group list-group-flush">
+                            @foreach (var item in Model.AuditSummary.ByResource)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>@item.Key</span>
+                                    <span class="badge bg-secondary rounded-pill">@item.Count</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === "undefined") return;
+
+            const enterpriseData = @Html.Raw(JsonSerializer.Serialize(Model.EnterpriseComparison?.Zones ?? new()));
+            const zoneSeries = @Html.Raw(JsonSerializer.Serialize(Model.ZoneReport?.Series ?? new()));
+            const meterSeries = @Html.Raw(JsonSerializer.Serialize(Model.MeterReport?.Series ?? new()));
+
+            const enterpriseCtx = document.getElementById("enterpriseComparisonChart");
+            if (enterpriseCtx && enterpriseData.length > 0) {
+                new Chart(enterpriseCtx, {
+                    type: "bar",
+                    data: {
+                        labels: enterpriseData.map(z => z.ZoneName),
+                        datasets: [
+                            {
+                                label: "Consumption (kWh)",
+                                data: enterpriseData.map(z => z.TotalConsumption),
+                                backgroundColor: "rgba(37, 99, 235, 0.75)"
+                            },
+                            {
+                                label: "Total Billed (INR)",
+                                data: enterpriseData.map(z => z.TotalBilledAmount),
+                                backgroundColor: "rgba(16, 185, 129, 0.75)"
+                            }
+                        ]
+                    }
+                });
+            }
+
+            const zoneCtx = document.getElementById("zoneConsumptionChart");
+            if (zoneCtx && zoneSeries.length > 0) {
+                new Chart(zoneCtx, {
+                    type: "line",
+                    data: {
+                        labels: zoneSeries.map(p => p.PeriodLabel),
+                        datasets: [{
+                            label: "Zone Consumption (kWh)",
+                            data: zoneSeries.map(p => p.TotalConsumption),
+                            borderColor: "#2563eb",
+                            backgroundColor: "rgba(37, 99, 235, 0.15)",
+                            fill: true,
+                            tension: 0.25
+                        }]
+                    }
+                });
+            }
+
+            const meterCtx = document.getElementById("meterConsumptionChart");
+            if (meterCtx && meterSeries.length > 0) {
+                new Chart(meterCtx, {
+                    type: "bar",
+                    data: {
+                        labels: meterSeries.map(p => p.PeriodLabel),
+                        datasets: [{
+                            label: "Meter Consumption (kWh)",
+                            data: meterSeries.map(p => p.TotalConsumption),
+                            backgroundColor: "rgba(14, 165, 233, 0.8)"
+                        }]
+                    }
+                });
+            }
+        })();
+    </script>
+}

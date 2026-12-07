@@ -42,6 +42,17 @@ public class UserService : IUserService
         return users.Select(MapToDto);
     }
 
+    public async Task<PagedResult<UserDto>> GetPagedAsync(UserQueryRequest query)
+    {
+        var paged = await _userRepository.GetPagedAsync(query);
+
+        return PagedResult<UserDto>.Create(
+            paged.Items.Select(MapToDto).ToList(),
+            paged.TotalCount,
+            paged.Page,
+            paged.PageSize);
+    }
+
     public async Task<IEnumerable<UserDto>> GetByZoneIdAsync(Guid zoneId)
     {
         var users = await _userRepository.GetByZoneIdAsync(zoneId);
