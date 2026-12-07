@@ -76,6 +76,57 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        if (Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshToken) &&
+            !string.IsNullOrWhiteSpace(refreshToken))
+        {
+            await _authService.LogoutAsync(refreshToken);
+        }
+
+        DeleteRefreshTokenCookie();
+
+        return Ok(new
+        {
+            message = "Logged out successfully."
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("request-password-setup")]
+    public async Task<IActionResult> RequestPasswordSetup(
+        [FromBody] RequestPasswordSetupRequest request)
+    {
+        await _authService.RequestPasswordSetupAsync(request.Email);
+
+        return Ok(new
+        {
+            message = "If an active account without a password matches that email, a password setup link has been sent."
+        });
+    }
+
+    [Authorize(Roles = "EnterpriseAdmin")]
+    [HttpPost("send-password-setup/{userId:guid}")]
+    public async Task<IActionResult> SendPasswordSetup(Guid userId)
+    {
+        var sent = await _authService.SendPasswordSetupEmailAsync(userId);
+
+        if (!sent)
+        {
+            return BadRequest(new
+            {
+                message = "Unable to send password setup email. The user may not exist, may be inactive, or may already have a password."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Password setup email sent successfully."
+        });
+    }
+
+    [AllowAnonymous]
     [HttpPost("set-password")]
     public async Task<IActionResult> SetPassword(
         [FromBody] SetPasswordRequest request)
@@ -93,6 +144,42 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Password set successfully. You can now log in."
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequest request)
+    {
+        await _authService.ForgotPasswordAsync(request.Email);
+
+        return Ok(new
+        {
+            message = "If an active account matches that email, password reset instructions have been sent."
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequest request)
+    {
+        var result = await _authService.ResetPasswordAsync(request);
+
+        if (!result)
+        {
+            return BadRequest(new
+            {
+                message = "Password reset failed. The token may be invalid or expired, or the password does not meet requirements."
+            });
+        }
+
+        DeleteRefreshTokenCookie();
+
+        return Ok(new
+        {
+            message = "Password reset successfully. Please log in with your new password."
         });
     }
 

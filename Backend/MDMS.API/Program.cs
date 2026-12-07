@@ -53,11 +53,13 @@ using (var scope = app.Services.CreateScope())
     // Provision existing users into ASP.NET Core Identity.
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+    var configuration = services.GetRequiredService<IConfiguration>();
 
     await IdentityAccountSeeder.SeedAsync(
         context,
         userManager,
-        roleManager
+        roleManager,
+        configuration
     );
 }
 // Configure HTTP pipeline

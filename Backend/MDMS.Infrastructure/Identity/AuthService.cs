@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using MDMS.Application.DTOs.Auth;
@@ -21,6 +22,7 @@ public class AuthService : IAuthService
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ApplicationDbContext _context;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IEmailService _emailService;
     private readonly IConfiguration _configuration;
 
     public AuthService(
@@ -28,12 +30,14 @@ public class AuthService : IAuthService
         SignInManager<ApplicationUser> signInManager,
         ApplicationDbContext context,
         IJwtTokenService jwtTokenService,
+        IEmailService emailService,
         IConfiguration configuration)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
         _jwtTokenService = jwtTokenService;
+        _emailService = emailService;
         _configuration = configuration;
     }
 
@@ -172,6 +176,19 @@ public class AuthService : IAuthService
         return BuildAuthSessionResult(domainUser, newRawRefreshToken, now);
     }
 
+    public async Task LogoutAsync(string refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return;
+
+        var tokenHash = ComputeSha256Hash(refreshToken);
+
+        await _context.RefreshTokens
+            .Where(rt => rt.TokenHash == tokenHash && rt.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(rt => rt.RevokedAt, DateTime.UtcNow));
+    }
+
     public async Task<string?> GeneratePasswordSetupTokenAsync(Guid userId)
     {
         var identityUser = await _userManager.Users
@@ -190,6 +207,60 @@ public class AuthService : IAuthService
         return await _userManager.GeneratePasswordResetTokenAsync(
             identityUser
         );
+    }
+
+    public async Task RequestPasswordSetupAsync(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return;
+
+        var identityUser = await _userManager.FindByEmailAsync(email);
+        if (identityUser is null)
+            return;
+
+        var domainUser = await _context.DomainUsers
+            .FirstOrDefaultAsync(u => u.Id == identityUser.DomainUserId);
+
+        if (domainUser is null || domainUser.Status != UserStatus.Active)
+            return;
+
+        if (await _userManager.HasPasswordAsync(identityUser))
+            return;
+
+        await SendPasswordTokenEmailAsync(
+            identityUser,
+            domainUser,
+            "/Auth/SetPassword",
+            "MDMS — Set Up Your Password",
+            "Your MDMS account has been provisioned. Click the link below to set your password:",
+            "Set Up Password");
+    }
+
+    public async Task<bool> SendPasswordSetupEmailAsync(Guid userId)
+    {
+        var identityUser = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.DomainUserId == userId);
+
+        if (identityUser is null)
+            return false;
+
+        var domainUser = await _context.DomainUsers
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (domainUser is null || domainUser.Status != UserStatus.Active)
+            return false;
+
+        if (await _userManager.HasPasswordAsync(identityUser))
+            return false;
+
+        await SendPasswordTokenEmailAsync(
+            identityUser,
+            domainUser,
+            "/Auth/SetPassword",
+            "MDMS — Set Up Your Password",
+            "Your MDMS account has been provisioned. Click the link below to set your password:",
+            "Set Up Password");
+        return true;
     }
 
     public async Task<bool> SetPasswordAsync(SetPasswordRequest request)
@@ -222,6 +293,98 @@ public class AuthService : IAuthService
         return result.Succeeded;
     }
 
+    public async Task ForgotPasswordAsync(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return;
+
+        var identityUser = await _userManager.FindByEmailAsync(email);
+        if (identityUser is null)
+            return;
+
+        var domainUser = await _context.DomainUsers
+            .FirstOrDefaultAsync(u => u.Id == identityUser.DomainUserId);
+
+        if (domainUser is null || domainUser.Status != UserStatus.Active)
+            return;
+
+        if (!await _userManager.HasPasswordAsync(identityUser))
+            return;
+
+        await SendPasswordTokenEmailAsync(
+            identityUser,
+            domainUser,
+            "/Auth/ResetPassword",
+            "MDMS — Reset Your Password",
+            "We received a request to reset your MDMS password. Click the link below to choose a new password:",
+            "Reset Password");
+    }
+
+    public async Task<bool> ResetPasswordAsync(ResetPasswordRequest request)
+    {
+        var identityUser = await _userManager.FindByEmailAsync(request.Email);
+        if (identityUser is null)
+            return false;
+
+        var domainUser = await _context.DomainUsers
+            .FirstOrDefaultAsync(u => u.Id == identityUser.DomainUserId);
+
+        if (domainUser is null || domainUser.Status != UserStatus.Active)
+            return false;
+
+        if (!await _userManager.HasPasswordAsync(identityUser))
+            return false;
+
+        var result = await _userManager.ResetPasswordAsync(
+            identityUser,
+            request.Token,
+            request.NewPassword);
+
+        if (!result.Succeeded)
+            return false;
+
+        await _userManager.SetLockoutEndDateAsync(identityUser, null);
+        await _userManager.ResetAccessFailedCountAsync(identityUser);
+
+        // Invalidate all existing refresh-token sessions after a password reset.
+        await RevokeAllUserTokensAsync(identityUser.Id, DateTime.UtcNow);
+
+        return true;
+    }
+
+    private async Task SendPasswordTokenEmailAsync(
+        ApplicationUser identityUser,
+        User domainUser,
+        string relativePath,
+        string subject,
+        string introText,
+        string linkText)
+    {
+        var token = await _userManager.GeneratePasswordResetTokenAsync(identityUser);
+        var frontendBaseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:5137").TrimEnd('/');
+        var actionUrl =
+            $"{frontendBaseUrl}{relativePath}" +
+            $"?email={Uri.EscapeDataString(domainUser.Email)}" +
+            $"&token={Uri.EscapeDataString(token)}";
+
+        var safeName = WebUtility.HtmlEncode(domainUser.FullName);
+        var safeIntro = WebUtility.HtmlEncode(introText);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var safeLinkText = WebUtility.HtmlEncode(linkText);
+
+        var htmlBody = $"""
+            <p>Hello {safeName},</p>
+            <p>{safeIntro}</p>
+            <p><a href="{safeUrl}">{safeLinkText}</a></p>
+            <p>If you did not request this email, you can safely ignore it.</p>
+            """;
+
+        await _emailService.SendEmailAsync(
+            domainUser.Email,
+            subject,
+            htmlBody);
+    }
+
     private AuthSessionResult BuildAuthSessionResult(
         User domainUser,
         string rawRefreshToken,
@@ -252,6 +415,14 @@ public class AuthService : IAuthService
     {
         await _context.RefreshTokens
             .Where(rt => rt.TokenFamilyId == tokenFamilyId && rt.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(rt => rt.RevokedAt, revokedAtUtc));
+    }
+
+    private async Task RevokeAllUserTokensAsync(Guid identityUserId, DateTime revokedAtUtc)
+    {
+        await _context.RefreshTokens
+            .Where(rt => rt.UserId == identityUserId && rt.RevokedAt == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(rt => rt.RevokedAt, revokedAtUtc));
     }

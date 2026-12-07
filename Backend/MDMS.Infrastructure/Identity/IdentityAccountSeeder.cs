@@ -1,7 +1,10 @@
 
+using MDMS.Domain.Entities;
+using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace MDMS.Infrastructure.Identity;
 
@@ -10,7 +13,8 @@ public static class IdentityAccountSeeder
     public static async Task SeedAsync(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole<Guid>> roleManager)
+        RoleManager<IdentityRole<Guid>> roleManager,
+        IConfiguration? configuration = null)
     {
         // Create the three application roles if they don't exist.
         string[] roles =
@@ -33,6 +37,37 @@ public static class IdentityAccountSeeder
                         $"Could not create role {role}: " +
                         string.Join(", ", roleResult.Errors.Select(e => e.Description)));
                 }
+            }
+        }
+
+        // Bootstrap an initial EnterpriseAdmin (without a password) if none exists.
+        if (!await context.DomainUsers.AnyAsync(u => u.Role == UserRole.EnterpriseAdmin))
+        {
+            var adminEmail = configuration?["BootstrapAdmin:Email"] ?? "enterpriseadmin@mdms.com";
+            var adminName = configuration?["BootstrapAdmin:FullName"] ?? "Enterprise Administrator";
+            var adminPhone = configuration?["BootstrapAdmin:Phone"] ?? "9000000000";
+
+            if (!await context.DomainUsers.AnyAsync(u => u.Email == adminEmail))
+            {
+                var enterpriseAdmin = new User
+                {
+                    FullName = adminName,
+                    Email = adminEmail,
+                    Phone = adminPhone,
+                    Role = UserRole.EnterpriseAdmin,
+                    ZoneId = null,
+                    Status = UserStatus.Active
+                };
+
+                context.DomainUsers.Add(enterpriseAdmin);
+                context.UserNotificationPreferences.Add(new UserNotificationPreference
+                {
+                    UserId = enterpriseAdmin.Id,
+                    EmailEnabled = true,
+                    SmsEnabled = true
+                });
+
+                await context.SaveChangesAsync();
             }
         }
 
