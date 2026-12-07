@@ -36,8 +36,31 @@ public class MeterReadingRepository : IMeterReadingRepository
     public async Task<IEnumerable<MeterReading>> GetByMeterIdAsync(Guid meterId)
     {
         return await _context.MeterReadings
+            .Include(r => r.Meter)
             .Where(r => r.MeterId == meterId)
             .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<MeterReading>> GetByZoneIdAsync(Guid zoneId)
+    {
+        return await _context.MeterReadings
+            .Include(r => r.Meter)
+            .Where(r => r.Meter != null && r.Meter.ZoneId == zoneId)
+            .AsNoTracking()
+            .OrderByDescending(r => r.ReadingTimeStamp)
+            .Take(100)
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<MeterReading>> GetByCustomerIdAsync(Guid customerId)
+    {
+        return await _context.MeterReadings
+            .Include(r => r.Meter)
+            .Where(r => r.Meter != null && r.Meter.CustomerId == customerId)
+            .AsNoTracking()
+            .OrderByDescending(r => r.ReadingTimeStamp)
+            .Take(100)
             .ToListAsync();
     }
 

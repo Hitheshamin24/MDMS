@@ -11,7 +11,13 @@ public interface IBillService
 
     Task<IEnumerable<BillDto>> GetByCustomerIdAsync(Guid customerId);
 
+    Task<IEnumerable<BillDto>> GetByZoneIdAsync(Guid zoneId);
+
     Task<IEnumerable<BillDto>> GetByMeterIdAsync(Guid meterId);
 
     Task<IEnumerable<BillDto>> GetByStatusAsync(BillStatus status);
+
+    Task<IEnumerable<BillDto>> GetByZoneIdAndStatusAsync(Guid zoneId, BillStatus status);
+
+    Task<IEnumerable<BillDto>> GetByCustomerIdAndStatusAsync(Guid customerId, BillStatus status);
 }

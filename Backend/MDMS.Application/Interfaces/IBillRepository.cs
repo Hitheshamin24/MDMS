@@ -11,7 +11,13 @@ public interface IBillRepository
 
     Task<IEnumerable<Bill>> GetByCustomerIdAsync(Guid customerId);
 
+    Task<IEnumerable<Bill>> GetByZoneIdAsync(Guid zoneId);
+
     Task<IEnumerable<Bill>> GetByMeterIdAsync(Guid meterId);
 
     Task<IEnumerable<Bill>> GetByStatusAsync(BillStatus status);
+
+    Task<IEnumerable<Bill>> GetByZoneIdAndStatusAsync(Guid zoneId, BillStatus status);
+
+    Task<IEnumerable<Bill>> GetByCustomerIdAndStatusAsync(Guid customerId, BillStatus status);
 }

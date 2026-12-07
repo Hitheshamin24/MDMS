@@ -35,6 +35,13 @@ public class BillService : IBillService
         return bills.Select(MapToDto);
     }
 
+    public async Task<IEnumerable<BillDto>> GetByZoneIdAsync(Guid zoneId)
+    {
+        var bills = await _billRepository.GetByZoneIdAsync(zoneId);
+
+        return bills.Select(MapToDto);
+    }
+
     public async Task<IEnumerable<BillDto>> GetByMeterIdAsync(Guid meterId)
     {
         var bills = await _billRepository.GetByMeterIdAsync(meterId);
@@ -45,6 +52,20 @@ public class BillService : IBillService
     public async Task<IEnumerable<BillDto>> GetByStatusAsync(BillStatus status)
     {
         var bills = await _billRepository.GetByStatusAsync(status);
+
+        return bills.Select(MapToDto);
+    }
+
+    public async Task<IEnumerable<BillDto>> GetByZoneIdAndStatusAsync(Guid zoneId, BillStatus status)
+    {
+        var bills = await _billRepository.GetByZoneIdAndStatusAsync(zoneId, status);
+
+        return bills.Select(MapToDto);
+    }
+
+    public async Task<IEnumerable<BillDto>> GetByCustomerIdAndStatusAsync(Guid customerId, BillStatus status)
+    {
+        var bills = await _billRepository.GetByCustomerIdAndStatusAsync(customerId, status);
 
         return bills.Select(MapToDto);
     }

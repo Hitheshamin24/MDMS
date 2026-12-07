@@ -10,6 +10,10 @@ public interface IMeterReadingService
 
     Task<IEnumerable<MeterReadingDto>> GetByMeterIdAsync(Guid meterId);
 
+    Task<IEnumerable<MeterReadingDto>> GetByZoneIdAsync(Guid zoneId);
+
+    Task<IEnumerable<MeterReadingDto>> GetByCustomerIdAsync(Guid customerId);
+
     Task<IEnumerable<MeterReadingDto>> GetByMeterIdAndDateRangeAsync(
         Guid meterId,
         DateTime startDate,

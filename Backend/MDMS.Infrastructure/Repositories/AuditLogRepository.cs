@@ -39,22 +39,62 @@ public class AuditLogRepository : IAuditLogRepository
             .ToListAsync();
     }
 
-    public async Task<IEnumerable<AuditLog>> GetByDateRangeAsync(
-      DateTime startDate,
-      DateTime endDate)
+    public async Task<IEnumerable<AuditLog>> GetByZoneIdAsync(Guid zoneId)
     {
-        startDate = DateTime.SpecifyKind(
-            startDate,
-            DateTimeKind.Utc);
+        return await _context.AuditLogs
+            .Include(a => a.User)
+            .Where(a => a.User != null && a.User.ZoneId == zoneId)
+            .OrderByDescending(a => a.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
 
-        endDate = DateTime.SpecifyKind(
-            endDate,
-            DateTimeKind.Utc);
+    public async Task<IEnumerable<AuditLog>> GetByDateRangeAsync(
+        DateTime startDate,
+        DateTime endDate)
+    {
+        var (utcStart, utcEnd) = NormalizeUtcRange(startDate, endDate);
 
         return await _context.AuditLogs
-            .Where(a => a.CreatedAt >= startDate &&
-                        a.CreatedAt <= endDate)
+            .Include(a => a.User)
+            .Where(a => a.CreatedAt >= utcStart &&
+                        a.CreatedAt <= utcEnd)
             .OrderByDescending(a => a.CreatedAt)
+            .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task<IEnumerable<AuditLog>> GetByZoneIdAndDateRangeAsync(
+        Guid zoneId,
+        DateTime startDate,
+        DateTime endDate)
+    {
+        var (utcStart, utcEnd) = NormalizeUtcRange(startDate, endDate);
+
+        return await _context.AuditLogs
+            .Include(a => a.User)
+            .Where(a => a.User != null &&
+                        a.User.ZoneId == zoneId &&
+                        a.CreatedAt >= utcStart &&
+                        a.CreatedAt <= utcEnd)
+            .OrderByDescending(a => a.CreatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task AddAsync(AuditLog log)
+    {
+        _context.AuditLogs.Add(log);
+        await _context.SaveChangesAsync();
+    }
+
+    private static (DateTime StartUtc, DateTime EndUtc) NormalizeUtcRange(
+        DateTime startDate,
+        DateTime endDate)
+    {
+        return (
+            DateTime.SpecifyKind(startDate, DateTimeKind.Utc),
+            DateTime.SpecifyKind(endDate, DateTimeKind.Utc)
+        );
     }
 }

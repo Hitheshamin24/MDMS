@@ -43,6 +43,16 @@ public class BillRepository : IBillRepository
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Bill>> GetByZoneIdAsync(Guid zoneId)
+    {
+        return await _context.Bills
+            .Include(b => b.Customer)
+            .Include(b => b.Meter)
+            .Where(b => b.Meter != null && b.Meter.ZoneId == zoneId)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<Bill>> GetByMeterIdAsync(Guid meterId)
     {
         return await _context.Bills
@@ -59,6 +69,26 @@ public class BillRepository : IBillRepository
             .Include(b => b.Customer)
             .Include(b => b.Meter)
             .Where(b => b.Status == status)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<Bill>> GetByZoneIdAndStatusAsync(Guid zoneId, BillStatus status)
+    {
+        return await _context.Bills
+            .Include(b => b.Customer)
+            .Include(b => b.Meter)
+            .Where(b => b.Meter != null && b.Meter.ZoneId == zoneId && b.Status == status)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<Bill>> GetByCustomerIdAndStatusAsync(Guid customerId, BillStatus status)
+    {
+        return await _context.Bills
+            .Include(b => b.Customer)
+            .Include(b => b.Meter)
+            .Where(b => b.CustomerId == customerId && b.Status == status)
             .AsNoTracking()
             .ToListAsync();
     }

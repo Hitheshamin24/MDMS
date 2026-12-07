@@ -1,4 +1,7 @@
+using MDMS.API.Services;
 using MDMS.Application;
+using MDMS.Application.Interfaces;
+using MDMS.Domain.Enums;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Identity;
 using MDMS.Infrastructure.Persistence;
@@ -28,7 +31,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ClockSkew=TimeSpan.FromSeconds(30)
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("EnterpriseAdminOnly", policy =>
+        policy.RequireRole(nameof(UserRole.EnterpriseAdmin)));
+
+    options.AddPolicy("AdminAccess", policy =>
+        policy.RequireRole(nameof(UserRole.EnterpriseAdmin), nameof(UserRole.ZoneAdmin)));
+});
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 // Register application and infrastructure services
 builder.Services.AddApplication();

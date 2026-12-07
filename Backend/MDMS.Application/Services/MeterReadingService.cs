@@ -33,6 +33,20 @@ public class MeterReadingService : IMeterReadingService
         return readings.Select(MapToDto);
     }
 
+    public async Task<IEnumerable<MeterReadingDto>> GetByZoneIdAsync(Guid zoneId)
+    {
+        var readings = await _readingRepository.GetByZoneIdAsync(zoneId);
+
+        return readings.Select(MapToDto);
+    }
+
+    public async Task<IEnumerable<MeterReadingDto>> GetByCustomerIdAsync(Guid customerId)
+    {
+        var readings = await _readingRepository.GetByCustomerIdAsync(customerId);
+
+        return readings.Select(MapToDto);
+    }
+
     public async Task<IEnumerable<MeterReadingDto>> GetByMeterIdAndDateRangeAsync(
         Guid meterId,
         DateTime startDate,

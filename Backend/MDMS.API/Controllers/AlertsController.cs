@@ -1,41 +1,81 @@
+using MDMS.Application.DTOs.Alerts;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class AlertsController : ControllerBase
 {
     private readonly IAlertService _alertService;
+    private readonly IUserService _userService;
+    private readonly ICurrentUserService _currentUser;
 
-    public AlertsController(IAlertService alertService)
+    public AlertsController(
+        IAlertService alertService,
+        IUserService userService,
+        ICurrentUserService currentUser)
     {
         _alertService = alertService;
+        _userService = userService;
+        _currentUser = currentUser;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var alerts = await _alertService.GetAllAsync();
-        return Ok(alerts);
+        if (_currentUser.IsEnterpriseAdmin)
+            return Ok(await _alertService.GetAllAsync());
+
+        if (_currentUser.IsZoneAdmin)
+        {
+            if (_currentUser.ZoneId is not Guid zoneId)
+                return Forbid();
+
+            return Ok(await _alertService.GetByZoneIdAsync(zoneId));
+        }
+
+        if (_currentUser.IsCustomer && _currentUser.UserId is Guid customerId)
+            return Ok(await _alertService.GetByCustomerIdAsync(customerId));
+
+        return Forbid();
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
         var alert = await _alertService.GetByIdAsync(id);
-
         if (alert is null)
             return NotFound();
 
-        return Ok(alert);
+        if (_currentUser.IsEnterpriseAdmin)
+            return Ok(alert);
+
+        if (_currentUser.IsZoneAdmin)
+        {
+            if (_currentUser.ZoneId is not Guid zoneId || alert.ZoneId != zoneId)
+                return Forbid();
+
+            return Ok(alert);
+        }
+
+        if (_currentUser.IsCustomer && _currentUser.UserId == alert.CustomerId)
+            return Ok(alert);
+
+        return Forbid();
     }
 
+    [Authorize(Policy = "AdminAccess")]
     [HttpGet("zone/{zoneId:guid}")]
     public async Task<IActionResult> GetByZone(Guid zoneId)
     {
+        if (_currentUser.IsZoneAdmin && _currentUser.ZoneId != zoneId)
+            return Forbid();
+
         var alerts = await _alertService.GetByZoneIdAsync(zoneId);
         return Ok(alerts);
     }
@@ -43,6 +83,25 @@ public class AlertsController : ControllerBase
     [HttpGet("customer/{customerId:guid}")]
     public async Task<IActionResult> GetByCustomer(Guid customerId)
     {
+        if (_currentUser.IsCustomer)
+        {
+            if (_currentUser.UserId != customerId)
+                return Forbid();
+        }
+        else if (_currentUser.IsZoneAdmin)
+        {
+            var customer = await _userService.GetByIdAsync(customerId);
+            if (customer is null)
+                return NotFound();
+
+            if (_currentUser.ZoneId is not Guid zoneId || customer.ZoneId != zoneId)
+                return Forbid();
+        }
+        else if (!_currentUser.IsEnterpriseAdmin)
+        {
+            return Forbid();
+        }
+
         var alerts = await _alertService.GetByCustomerIdAsync(customerId);
         return Ok(alerts);
     }
@@ -51,13 +110,32 @@ public class AlertsController : ControllerBase
     public async Task<IActionResult> GetByStatus(AlertStatus status)
     {
         var alerts = await _alertService.GetByStatusAsync(status);
-        return Ok(alerts);
+        return FilterAlertsForCurrentUser(alerts);
     }
 
     [HttpGet("severity/{severity}")]
     public async Task<IActionResult> GetBySeverity(AlertSeverity severity)
     {
         var alerts = await _alertService.GetBySeverityAsync(severity);
-        return Ok(alerts);
+        return FilterAlertsForCurrentUser(alerts);
+    }
+
+    private IActionResult FilterAlertsForCurrentUser(IEnumerable<AlertDto> alerts)
+    {
+        if (_currentUser.IsEnterpriseAdmin)
+            return Ok(alerts);
+
+        if (_currentUser.IsZoneAdmin)
+        {
+            if (_currentUser.ZoneId is not Guid zoneId)
+                return Forbid();
+
+            return Ok(alerts.Where(a => a.ZoneId == zoneId));
+        }
+
+        if (_currentUser.IsCustomer && _currentUser.UserId is Guid customerId)
+            return Ok(alerts.Where(a => a.CustomerId == customerId));
+
+        return Forbid();
     }
 }

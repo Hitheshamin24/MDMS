@@ -34,6 +34,13 @@ public class AuditLogService : IAuditLogService
         return logs.Select(MapToDto);
     }
 
+    public async Task<IEnumerable<AuditLogDto>> GetByZoneIdAsync(Guid zoneId)
+    {
+        var logs = await _auditLogRepository.GetByZoneIdAsync(zoneId);
+
+        return logs.Select(MapToDto);
+    }
+
     public async Task<IEnumerable<AuditLogDto>> GetByDateRangeAsync(
         DateTime startDate,
         DateTime endDate)
@@ -43,6 +50,36 @@ public class AuditLogService : IAuditLogService
             endDate);
 
         return logs.Select(MapToDto);
+    }
+
+    public async Task<IEnumerable<AuditLogDto>> GetByZoneIdAndDateRangeAsync(
+        Guid zoneId,
+        DateTime startDate,
+        DateTime endDate)
+    {
+        var logs = await _auditLogRepository.GetByZoneIdAndDateRangeAsync(
+            zoneId,
+            startDate,
+            endDate);
+
+        return logs.Select(MapToDto);
+    }
+
+    public async Task LogAsync(
+        Guid? userId,
+        string action,
+        string resource,
+        string status = "Success")
+    {
+        var log = new AuditLog
+        {
+            UserId = userId,
+            Action = action,
+            Resource = resource,
+            Status = status
+        };
+
+        await _auditLogRepository.AddAsync(log);
     }
 
     private static AuditLogDto MapToDto(AuditLog log)
