@@ -9,4 +9,12 @@ public interface IZoneRepository
     Task<IEnumerable<Zone>> GetAllAsync();
 
     Task<Zone?> GetByAdminIdAsync(Guid adminId);
+
+    Task<bool> ExistsByNameAsync(string name, Guid? excludeZoneId = null);
+
+    Task<bool> HasActiveMetersAsync(Guid zoneId);
+
+    Task AddAsync(Zone zone);
+
+    Task UpdateAsync(Zone zone);
 }

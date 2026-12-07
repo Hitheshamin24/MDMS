@@ -9,4 +9,16 @@ public interface IUserRepository
     Task<IEnumerable<User>> GetAllAsync();
 
     Task<IEnumerable<User>> GetByZoneIdAsync(Guid zoneId);
+
+    Task<IEnumerable<User>> GetCustomersAsync();
+
+    Task<IEnumerable<User>> GetCustomersByZoneIdAsync(Guid zoneId);
+
+    Task<bool> ExistsByEmailAsync(string email, Guid? excludeUserId = null);
+
+    Task AddAsync(User user);
+
+    Task UpdateAsync(User user);
+
+    Task DeleteAsync(User user);
 }

@@ -1,0 +1,12 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="text-center py-2">
+    <h5 class="fw-semibold text-danger mb-2">Access Denied</h5>
+    <p class="text-muted small mb-4">
+        You do not have permission to view this page.
+    </p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return to Dashboard</a>
+</div>

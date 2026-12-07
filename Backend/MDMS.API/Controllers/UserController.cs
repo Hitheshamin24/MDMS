@@ -1,4 +1,7 @@
+using MDMS.API.Extensions;
+using MDMS.Application.DTOs.Users;
 using MDMS.Application.Interfaces;
+using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -75,5 +78,98 @@ public class UsersController : ControllerBase
 
         var users = await _userService.GetByZoneIdAsync(zoneId);
         return Ok(users);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpGet("customers")]
+    public async Task<IActionResult> GetCustomers()
+    {
+        if (_currentUser.IsEnterpriseAdmin)
+            return Ok(await _userService.GetCustomersAsync());
+
+        if (_currentUser.ZoneId is not Guid zoneId)
+            return Forbid();
+
+        return Ok(await _userService.GetCustomersByZoneIdAsync(zoneId));
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateUserRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _userService.CreateAsync(
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        if (!result.Succeeded)
+            return this.ToActionResult(result);
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateUserRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _userService.UpdateAsync(
+            id,
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
+    }
+
+    [HttpPut("me/profile")]
+    public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateProfileRequest request)
+    {
+        if (_currentUser.UserId is not Guid userId)
+            return Unauthorized();
+
+        var result = await _userService.UpdateProfileAsync(userId, request);
+        return this.ToActionResult(result);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPatch("{id:guid}/deactivate")]
+    public async Task<IActionResult> Deactivate(Guid id)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _userService.SetStatusAsync(
+            id,
+            UserStatus.Inactive,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPatch("{id:guid}/activate")]
+    public async Task<IActionResult> Activate(Guid id)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _userService.SetStatusAsync(
+            id,
+            UserStatus.Active,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
     }
 }

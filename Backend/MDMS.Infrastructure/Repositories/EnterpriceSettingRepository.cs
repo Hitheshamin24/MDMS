@@ -20,4 +20,24 @@ public class EnterpriseSettingsRepository : IEnterpriseSettingsRepository
             .AsNoTracking()
             .FirstOrDefaultAsync();
     }
+
+    public async Task<EnterpriseSettings?> GetTrackedAsync()
+    {
+        return await _context.EnterpriseSettings.FirstOrDefaultAsync();
+    }
+
+    public async Task AddAsync(EnterpriseSettings settings)
+    {
+        _context.EnterpriseSettings.Add(settings);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(EnterpriseSettings settings)
+    {
+        settings.UpdatedAt = DateTime.UtcNow;
+        if (_context.Entry(settings).State == EntityState.Detached)
+            _context.EnterpriseSettings.Update(settings);
+
+        await _context.SaveChangesAsync();
+    }
 }

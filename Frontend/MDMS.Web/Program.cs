@@ -1,9 +1,39 @@
+using MDMS.Web.Filters;
 using MDMS.Web.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<ApiUnauthorizedExceptionFilter>();
+});
+builder.Services.AddHttpContextAccessor();
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "mdms_web_auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.LoginPath = "/Auth/Login";
+        options.AccessDeniedPath = "/Auth/AccessDenied";
+        options.SlidingExpiration = true;
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("EnterpriseAdminOnly", policy =>
+        policy.RequireRole("EnterpriseAdmin"));
+
+    options.AddPolicy("AdminAccess", policy =>
+        policy.RequireRole("EnterpriseAdmin", "ZoneAdmin"));
+});
+
 builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
 {
     var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
@@ -15,7 +45,12 @@ builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
     }
 
     client.BaseAddress = new Uri(baseUrl);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    UseCookies = false
 });
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -29,6 +64,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

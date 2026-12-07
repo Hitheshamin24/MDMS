@@ -22,11 +22,32 @@ public class ZoneSettingsRepository : IZoneSettingsRepository
             .FirstOrDefaultAsync(s => s.ZoneId == zoneId);
     }
 
+    public async Task<ZoneSettings?> GetTrackedByZoneIdAsync(Guid zoneId)
+    {
+        return await _context.ZoneSettings
+            .FirstOrDefaultAsync(s => s.ZoneId == zoneId);
+    }
+
     public async Task<IEnumerable<ZoneSettings>> GetAllAsync()
     {
         return await _context.ZoneSettings
             .Include(s => s.Zone)
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task AddAsync(ZoneSettings settings)
+    {
+        _context.ZoneSettings.Add(settings);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(ZoneSettings settings)
+    {
+        settings.UpdatedAt = DateTime.UtcNow;
+        if (_context.Entry(settings).State == EntityState.Detached)
+            _context.ZoneSettings.Update(settings);
+
+        await _context.SaveChangesAsync();
     }
 }

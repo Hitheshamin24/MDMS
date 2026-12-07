@@ -1,3 +1,5 @@
+using MDMS.API.Extensions;
+using MDMS.Application.DTOs.Settings;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +12,14 @@ namespace MDMS.API.Controllers;
 public class EnterpriseSettingsController : ControllerBase
 {
     private readonly IEnterpriseSettingsService _settingsService;
+    private readonly ICurrentUserService _currentUser;
 
     public EnterpriseSettingsController(
-        IEnterpriseSettingsService settingsService)
+        IEnterpriseSettingsService settingsService,
+        ICurrentUserService currentUser)
     {
         _settingsService = settingsService;
+        _currentUser = currentUser;
     }
 
     [HttpGet]
@@ -26,5 +31,12 @@ public class EnterpriseSettingsController : ControllerBase
             return NotFound();
 
         return Ok(settings);
+    }
+
+    [HttpPut]
+    public async Task<IActionResult> Update([FromBody] UpdateEnterpriseSettingsRequest request)
+    {
+        var result = await _settingsService.UpdateAsync(request, _currentUser.UserId);
+        return this.ToActionResult(result);
     }
 }

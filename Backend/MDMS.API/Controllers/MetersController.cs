@@ -1,4 +1,7 @@
+using MDMS.API.Extensions;
+using MDMS.Application.DTOs.Meters;
 using MDMS.Application.Interfaces;
+using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -91,5 +94,75 @@ public class MetersController : ControllerBase
 
         var meters = await _meterService.GetByZoneIdAsync(zoneId);
         return Ok(meters);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateMeterRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _meterService.CreateAsync(
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        if (!result.Succeeded)
+            return this.ToActionResult(result);
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateMeterRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _meterService.UpdateAsync(
+            id,
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPatch("{id:guid}/deactivate")]
+    public async Task<IActionResult> Deactivate(Guid id)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _meterService.SetStatusAsync(
+            id,
+            MeterStatus.Inactive,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPatch("{id:guid}/activate")]
+    public async Task<IActionResult> Activate(Guid id)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _meterService.SetStatusAsync(
+            id,
+            MeterStatus.Active,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
     }
 }

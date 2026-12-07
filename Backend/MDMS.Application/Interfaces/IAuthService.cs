@@ -1,5 +1,7 @@
 
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.Auth;
+using MDMS.Domain.Entities;
 
 namespace MDMS.Application.Interfaces;
 
@@ -22,4 +24,10 @@ public interface IAuthService
     Task ForgotPasswordAsync(string email);
 
     Task<bool> ResetPasswordAsync(ResetPasswordRequest request);
+
+    Task<ServiceResult> ProvisionAccountAsync(User domainUser, bool sendPasswordSetupEmail = true);
+
+    Task<ServiceResult> SyncAccountAsync(User domainUser);
+
+    Task RevokeUserSessionsAsync(Guid domainUserId);
 }

@@ -1,5 +1,7 @@
+using MDMS.API.Extensions;
 using MDMS.Application.DTOs.Settings;
 using MDMS.Application.Interfaces;
+using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -52,5 +54,23 @@ public class ZoneSettingsController : ControllerBase
             return NotFound();
 
         return Ok(settings);
+    }
+
+    [HttpPut("zone/{zoneId:guid}")]
+    public async Task<IActionResult> UpdateByZone(
+        Guid zoneId,
+        [FromBody] UpdateZoneSettingsRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _zoneSettingsService.UpdateByZoneIdAsync(
+            zoneId,
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
     }
 }

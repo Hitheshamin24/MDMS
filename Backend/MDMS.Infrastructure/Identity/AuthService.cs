@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.Auth;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
@@ -350,6 +351,152 @@ public class AuthService : IAuthService
         await RevokeAllUserTokensAsync(identityUser.Id, DateTime.UtcNow);
 
         return true;
+    }
+
+    public async Task<ServiceResult> ProvisionAccountAsync(
+        User domainUser,
+        bool sendPasswordSetupEmail = true)
+    {
+        var existingByDomainId = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.DomainUserId == domainUser.Id);
+        if (existingByDomainId is not null)
+            return ServiceResult.Success();
+
+        var existingByEmail = await _userManager.FindByEmailAsync(domainUser.Email);
+        if (existingByEmail is not null)
+        {
+            return ServiceResult.Failure(
+                $"Email '{domainUser.Email}' is already registered.",
+                ServiceErrorType.Conflict);
+        }
+
+        var identityUser = new ApplicationUser
+        {
+            DomainUserId = domainUser.Id,
+            UserName = domainUser.Email,
+            Email = domainUser.Email,
+            PhoneNumber = domainUser.Phone,
+            EmailConfirmed = false
+        };
+
+        var createResult = await _userManager.CreateAsync(identityUser);
+        if (!createResult.Succeeded)
+        {
+            return ServiceResult.Failure(
+                string.Join("; ", createResult.Errors.Select(e => e.Description)),
+                ServiceErrorType.Validation);
+        }
+
+        var roleName = domainUser.Role.ToString();
+        var roleResult = await _userManager.AddToRoleAsync(identityUser, roleName);
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(identityUser);
+            return ServiceResult.Failure(
+                string.Join("; ", roleResult.Errors.Select(e => e.Description)),
+                ServiceErrorType.Validation);
+        }
+
+        if (sendPasswordSetupEmail && domainUser.Status == UserStatus.Active)
+        {
+            await SendPasswordTokenEmailAsync(
+                identityUser,
+                domainUser,
+                "/Auth/SetPassword",
+                "MDMS — Set Up Your Password",
+                "Your MDMS account has been provisioned. Click the link below to set your password:",
+                "Set Up Password");
+        }
+
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> SyncAccountAsync(User domainUser)
+    {
+        var identityUser = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.DomainUserId == domainUser.Id);
+
+        if (identityUser is null)
+            return await ProvisionAccountAsync(domainUser, sendPasswordSetupEmail: false);
+
+        if (!string.Equals(identityUser.Email, domainUser.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            var emailOwner = await _userManager.FindByEmailAsync(domainUser.Email);
+            if (emailOwner is not null && emailOwner.Id != identityUser.Id)
+            {
+                return ServiceResult.Failure(
+                    $"Email '{domainUser.Email}' is already registered to another account.",
+                    ServiceErrorType.Conflict);
+            }
+
+            var emailResult = await _userManager.SetEmailAsync(identityUser, domainUser.Email);
+            if (!emailResult.Succeeded)
+            {
+                return ServiceResult.Failure(
+                    string.Join("; ", emailResult.Errors.Select(e => e.Description)),
+                    ServiceErrorType.Validation);
+            }
+
+            var userNameResult = await _userManager.SetUserNameAsync(identityUser, domainUser.Email);
+            if (!userNameResult.Succeeded)
+            {
+                return ServiceResult.Failure(
+                    string.Join("; ", userNameResult.Errors.Select(e => e.Description)),
+                    ServiceErrorType.Validation);
+            }
+        }
+
+        if (identityUser.PhoneNumber != domainUser.Phone)
+        {
+            var phoneResult = await _userManager.SetPhoneNumberAsync(identityUser, domainUser.Phone);
+            if (!phoneResult.Succeeded)
+            {
+                return ServiceResult.Failure(
+                    string.Join("; ", phoneResult.Errors.Select(e => e.Description)),
+                    ServiceErrorType.Validation);
+            }
+        }
+
+        var expectedRole = domainUser.Role.ToString();
+        var currentRoles = await _userManager.GetRolesAsync(identityUser);
+        var rolesToRemove = currentRoles
+            .Where(r => !string.Equals(r, expectedRole, StringComparison.Ordinal))
+            .ToList();
+
+        if (rolesToRemove.Count > 0)
+        {
+            var removeResult = await _userManager.RemoveFromRolesAsync(identityUser, rolesToRemove);
+            if (!removeResult.Succeeded)
+            {
+                return ServiceResult.Failure(
+                    string.Join("; ", removeResult.Errors.Select(e => e.Description)),
+                    ServiceErrorType.Validation);
+            }
+        }
+
+        if (!currentRoles.Contains(expectedRole))
+        {
+            var addRoleResult = await _userManager.AddToRoleAsync(identityUser, expectedRole);
+            if (!addRoleResult.Succeeded)
+            {
+                return ServiceResult.Failure(
+                    string.Join("; ", addRoleResult.Errors.Select(e => e.Description)),
+                    ServiceErrorType.Validation);
+            }
+        }
+
+        return ServiceResult.Success();
+    }
+
+    public async Task RevokeUserSessionsAsync(Guid domainUserId)
+    {
+        var identityUser = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.DomainUserId == domainUserId);
+
+        if (identityUser is not null)
+        {
+            await RevokeAllUserTokensAsync(identityUser.Id, DateTime.UtcNow);
+        }
     }
 
     private async Task SendPasswordTokenEmailAsync(

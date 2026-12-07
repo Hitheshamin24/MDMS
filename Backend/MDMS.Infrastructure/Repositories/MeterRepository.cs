@@ -50,4 +50,28 @@ public class MeterRepository : IMeterRepository
             .AsNoTracking()
             .ToListAsync();
     }
+
+    public async Task<bool> ExistsByMeterNumberAsync(string meterNumber, Guid? excludeMeterId = null)
+    {
+        var normalized = meterNumber.Trim().ToLower();
+
+        return await _context.Meters.AnyAsync(m =>
+            m.MeterNumber.ToLower() == normalized &&
+            (!excludeMeterId.HasValue || m.Id != excludeMeterId.Value));
+    }
+
+    public async Task AddAsync(Meter meter)
+    {
+        _context.Meters.Add(meter);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(Meter meter)
+    {
+        meter.UpdatedAt = DateTime.UtcNow;
+        if (_context.Entry(meter).State == EntityState.Detached)
+            _context.Meters.Update(meter);
+
+        await _context.SaveChangesAsync();
+    }
 }
