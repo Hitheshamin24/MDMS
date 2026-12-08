@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IMapService, MapService>();
         services.AddScoped<IBulkMeterCommandService, BulkMeterCommandService>();
+        services.AddScoped<IMeterCommandProcessor, MeterCommandProcessor>();
         return services;
     }
 }

@@ -10,15 +10,18 @@ namespace MDMS.Application.Services;
 public class BulkMeterCommandService : IBulkMeterCommandService
 {
     private readonly IBulkMeterCommandRepository _commandRepository;
+    private readonly IMeterCommandPublisher _commandPublisher;
     private readonly IAuditLogService _auditLogService;
     private readonly ILogger<BulkMeterCommandService> _logger;
 
     public BulkMeterCommandService(
         IBulkMeterCommandRepository commandRepository,
+        IMeterCommandPublisher commandPublisher,
         IAuditLogService auditLogService,
         ILogger<BulkMeterCommandService> logger)
     {
         _commandRepository = commandRepository;
+        _commandPublisher = commandPublisher;
         _auditLogService = auditLogService;
         _logger = logger;
     }
@@ -98,20 +101,67 @@ public class BulkMeterCommandService : IBulkMeterCommandService
         await _commandRepository.AddRequestAsync(bulkRequest);
         await _auditLogService.LogAsync(actorUserId, "Create", "BulkCommandRequest", "Success");
 
+        var metersById = meters.ToDictionary(m => m.Id);
+        var messages = bulkRequest.Commands.Select(cmd =>
+        {
+            var meter = metersById[cmd.MeterId];
+            return new MeterCommandMessage
+            {
+                CommandId = cmd.Id,
+                BulkCommandRequestId = bulkRequest.Id,
+                MeterId = cmd.MeterId,
+                MeterNumber = meter.MeterNumber,
+                ZoneId = meter.ZoneId,
+                CommandType = cmd.CommandType,
+                RequestedBy = bulkRequest.RequestedBy,
+                RequestedAtUtc = bulkRequest.CreatedAt
+            };
+        }).ToList();
+
+        var queuedCount = 0;
+        var publishFailed = false;
+
+        try
+        {
+            var publishedIds = await _commandPublisher.PublishCommandsAsync(messages);
+            if (publishedIds.Count > 0)
+            {
+                await _commandRepository.MarkCommandsQueuedAsync(publishedIds);
+                queuedCount = publishedIds.Count;
+            }
+        }
+        catch (Exception ex)
+        {
+            publishFailed = true;
+            _logger.LogError(
+                ex,
+                "Bulk command request {RequestId} was persisted as Pending, but publishing to RabbitMQ failed.",
+                bulkRequest.Id);
+        }
+
+        var pendingCount = bulkRequest.TotalMeters - queuedCount;
+
         _logger.LogInformation(
-            "Created bulk meter command request {RequestId} of type {CommandType} for {MeterCount} meters by user {UserId}.",
+            "Processed bulk meter command request {RequestId} of type {CommandType}: Total={TotalMeters}, Queued={QueuedCount}, Pending={PendingCount}, User={UserId}.",
             bulkRequest.Id,
             bulkRequest.CommandType,
             bulkRequest.TotalMeters,
+            queuedCount,
+            pendingCount,
             actorUserId);
+
+        var responseMessage = publishFailed
+            ? $"Bulk command request saved for {bulkRequest.TotalMeters} meter(s) as Pending, but RabbitMQ publishing failed."
+            : $"Bulk command request created for {bulkRequest.TotalMeters} meter(s) and queued to RabbitMQ.";
 
         return ServiceResult<BulkMeterCommandResponseDto>.Success(new BulkMeterCommandResponseDto
         {
             RequestId = bulkRequest.Id,
             CommandType = bulkRequest.CommandType,
             TotalMeters = bulkRequest.TotalMeters,
-            PendingCount = bulkRequest.Commands.Count(c => c.Status == MeterCommandStatus.Pending),
-            Message = $"Bulk command request created for {bulkRequest.TotalMeters} meter(s) with Pending status."
+            PendingCount = pendingCount,
+            QueuedCount = queuedCount,
+            Message = responseMessage
         });
     }
 

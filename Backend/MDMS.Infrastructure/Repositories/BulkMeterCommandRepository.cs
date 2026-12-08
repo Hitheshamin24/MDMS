@@ -1,5 +1,6 @@
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
+using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -65,5 +66,63 @@ public class BulkMeterCommandRepository : IBulkMeterCommandRepository
             .OrderBy(c => c.Meter.MeterNumber)
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task MarkCommandsQueuedAsync(
+        IReadOnlyCollection<Guid> commandIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (commandIds.Count == 0)
+            return;
+
+        var commands = await _context.MeterCommands
+            .Where(c => commandIds.Contains(c.Id) && c.Status == MeterCommandStatus.Pending)
+            .ToListAsync(cancellationToken);
+
+        if (commands.Count == 0)
+            return;
+
+        var now = DateTime.UtcNow;
+        foreach (var command in commands)
+        {
+            command.Status = MeterCommandStatus.Queued;
+            command.UpdatedAt = now;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<MeterCommand?> GetCommandForExecutionAsync(
+        Guid commandId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.MeterCommands
+            .Include(c => c.Meter)
+            .Include(c => c.BulkCommandRequest)
+                .ThenInclude(r => r.Commands)
+            .FirstOrDefaultAsync(c => c.Id == commandId, cancellationToken);
+    }
+
+    public async Task<decimal?> GetLatestReadingValueAsync(
+        Guid meterId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.MeterReadings
+            .Where(r => r.MeterId == meterId)
+            .OrderByDescending(r => r.ReadingTimeStamp)
+            .Select(r => (decimal?)r.ReadingValue)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task AddMeterReadingAsync(
+        MeterReading reading,
+        CancellationToken cancellationToken = default)
+    {
+        await _context.MeterReadings.AddAsync(reading, cancellationToken);
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

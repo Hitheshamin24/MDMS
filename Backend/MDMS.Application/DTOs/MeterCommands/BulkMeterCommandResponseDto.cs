@@ -12,5 +12,7 @@ public class BulkMeterCommandResponseDto
 
     public int PendingCount { get; set; }
 
+    public int QueuedCount { get; set; }
+
     public string Message { get; set; } = string.Empty;
 }

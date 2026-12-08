@@ -18,6 +18,7 @@ public class BulkMeterCommandTests
     {
         public List<Meter> Meters { get; } = new();
         public List<BulkCommandRequest> Requests { get; } = new();
+        public List<MeterReading> Readings { get; } = new();
 
         public Task AddRequestAsync(BulkCommandRequest request)
         {
@@ -58,20 +59,83 @@ public class BulkMeterCommandTests
             var req = Requests.FirstOrDefault(r => r.Id == requestId);
             return Task.FromResult(req?.Commands.OrderBy(c => c.Meter.MeterNumber).ToList() ?? new List<MeterCommand>());
         }
+
+        public Task MarkCommandsQueuedAsync(IReadOnlyCollection<Guid> commandIds, CancellationToken cancellationToken = default)
+        {
+            foreach (var cmd in Requests.SelectMany(r => r.Commands))
+            {
+                if (commandIds.Contains(cmd.Id) && cmd.Status == MeterCommandStatus.Pending)
+                {
+                    cmd.Status = MeterCommandStatus.Queued;
+                    cmd.UpdatedAt = DateTime.UtcNow;
+                }
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task<MeterCommand?> GetCommandForExecutionAsync(Guid commandId, CancellationToken cancellationToken = default)
+        {
+            var cmd = Requests.SelectMany(r => r.Commands).FirstOrDefault(c => c.Id == commandId);
+            return Task.FromResult(cmd);
+        }
+
+        public Task<decimal?> GetLatestReadingValueAsync(Guid meterId, CancellationToken cancellationToken = default)
+        {
+            var latest = Readings
+                .Where(r => r.MeterId == meterId)
+                .OrderByDescending(r => r.ReadingTimeStamp)
+                .Select(r => (decimal?)r.ReadingValue)
+                .FirstOrDefault();
+            return Task.FromResult(latest);
+        }
+
+        public Task AddMeterReadingAsync(MeterReading reading, CancellationToken cancellationToken = default)
+        {
+            Readings.Add(reading);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
+        }
     }
 
-    private static (BulkMeterCommandService Service, FakeBulkMeterCommandRepository Repo, FakeAuditLogService Audit) CreateSut()
+    private sealed class FakeMeterCommandPublisher : IMeterCommandPublisher
+    {
+        public List<MeterCommandMessage> PublishedMessages { get; } = new();
+        public bool ShouldThrow { get; set; }
+        public Func<bool>? VerifyBeforePublish { get; set; }
+
+        public Task<IReadOnlyList<Guid>> PublishCommandsAsync(
+            IReadOnlyCollection<MeterCommandMessage> messages,
+            CancellationToken cancellationToken = default)
+        {
+            if (VerifyBeforePublish is not null)
+                Assert.True(VerifyBeforePublish());
+
+            if (ShouldThrow)
+                throw new InvalidOperationException("Simulated RabbitMQ connection failure.");
+
+            PublishedMessages.AddRange(messages);
+            return Task.FromResult<IReadOnlyList<Guid>>(messages.Select(m => m.CommandId).ToList());
+        }
+    }
+
+    private static (BulkMeterCommandService Service, FakeBulkMeterCommandRepository Repo, FakeMeterCommandPublisher Publisher, FakeAuditLogService Audit) CreateSut()
     {
         var repo = new FakeBulkMeterCommandRepository();
+        var publisher = new FakeMeterCommandPublisher();
         var audit = new FakeAuditLogService();
-        var service = new BulkMeterCommandService(repo, audit, NullLogger<BulkMeterCommandService>.Instance);
-        return (service, repo, audit);
+        var service = new BulkMeterCommandService(repo, publisher, audit, NullLogger<BulkMeterCommandService>.Instance);
+        return (service, repo, publisher, audit);
     }
 
     [Fact]
-    public async Task CreateBulkCommand_EnterpriseAdmin_PersistsRequestAndPendingCommands()
+    public async Task CreateBulkCommand_EnterpriseAdmin_PersistsPendingThenPublishesAndMarksQueued()
     {
-        var (service, repo, audit) = CreateSut();
+        var (service, repo, publisher, audit) = CreateSut();
         var zone1Id = Guid.NewGuid();
         var zone2Id = Guid.NewGuid();
         var adminId = Guid.NewGuid();
@@ -79,6 +143,11 @@ public class BulkMeterCommandTests
         var meter1 = new Meter { MeterNumber = "MTR-001", ZoneId = zone1Id, CustomerId = Guid.NewGuid() };
         var meter2 = new Meter { MeterNumber = "MTR-002", ZoneId = zone2Id, CustomerId = Guid.NewGuid() };
         repo.Meters.AddRange([meter1, meter2]);
+
+        // Verify records were already persisted as Pending before publishing runs.
+        publisher.VerifyBeforePublish = () =>
+            repo.Requests.Count == 1 &&
+            repo.Requests[0].Commands.All(c => c.Status == MeterCommandStatus.Pending);
 
         var result = await service.CreateBulkCommandAsync(
             new BulkMeterCommandRequestDto
@@ -93,20 +162,50 @@ public class BulkMeterCommandTests
         Assert.True(result.Succeeded);
         Assert.NotNull(result.Data);
         Assert.Equal(2, result.Data!.TotalMeters);
-        Assert.Equal(2, result.Data.PendingCount);
+        Assert.Equal(0, result.Data.PendingCount);
+        Assert.Equal(2, result.Data.QueuedCount);
         Assert.Equal(MeterCommandType.PingMeter, result.Data.CommandType);
 
         var saved = Assert.Single(repo.Requests);
         Assert.Equal(adminId, saved.RequestedBy);
         Assert.Equal(2, saved.Commands.Count);
-        Assert.All(saved.Commands, cmd => Assert.Equal(MeterCommandStatus.Pending, cmd.Status));
+        Assert.All(saved.Commands, cmd => Assert.Equal(MeterCommandStatus.Queued, cmd.Status));
+        Assert.Equal(2, publisher.PublishedMessages.Count);
         Assert.Contains(audit.Logs, l => l.Action == "Create" && l.Resource == "BulkCommandRequest");
+    }
+
+    [Fact]
+    public async Task CreateBulkCommand_WhenPublisherFails_PreservesPendingRecordsWithoutCrashing()
+    {
+        var (service, repo, publisher, _) = CreateSut();
+        var zoneId = Guid.NewGuid();
+        var meter = new Meter { MeterNumber = "MTR-FAIL", ZoneId = zoneId, CustomerId = Guid.NewGuid() };
+        repo.Meters.Add(meter);
+        publisher.ShouldThrow = true;
+
+        var result = await service.CreateBulkCommandAsync(
+            new BulkMeterCommandRequestDto
+            {
+                CommandType = MeterCommandType.RequestLatestReading,
+                MeterIds = [meter.Id]
+            },
+            Guid.NewGuid(),
+            UserRole.EnterpriseAdmin,
+            null);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, result.Data!.PendingCount);
+        Assert.Equal(0, result.Data.QueuedCount);
+        Assert.Contains("RabbitMQ publishing failed", result.Data.Message);
+
+        var saved = Assert.Single(repo.Requests);
+        Assert.All(saved.Commands, cmd => Assert.Equal(MeterCommandStatus.Pending, cmd.Status));
     }
 
     [Fact]
     public async Task CreateBulkCommand_RejectsEmptyDuplicatesInvalidCommandAndMissingMeters()
     {
-        var (service, repo, _) = CreateSut();
+        var (service, repo, _, _) = CreateSut();
         var meter = new Meter { MeterNumber = "MTR-100", ZoneId = Guid.NewGuid(), CustomerId = Guid.NewGuid() };
         repo.Meters.Add(meter);
         var adminId = Guid.NewGuid();
@@ -147,7 +246,7 @@ public class BulkMeterCommandTests
     [Fact]
     public async Task CreateAndQuery_EnforcesRoleAndZoneIsolation()
     {
-        var (service, repo, _) = CreateSut();
+        var (service, repo, _, _) = CreateSut();
         var zone1Id = Guid.NewGuid();
         var zone2Id = Guid.NewGuid();
         var zone1AdminId = Guid.NewGuid();
@@ -196,20 +295,20 @@ public class BulkMeterCommandTests
         // ZoneAdmin 1 and EnterpriseAdmin can view request status and commands.
         var zone1Status = await service.GetRequestStatusAsync(requestId, zone1AdminId, UserRole.ZoneAdmin, zone1Id);
         Assert.True(zone1Status.Succeeded);
-        Assert.Equal(1, zone1Status.Data!.PendingCount);
-        Assert.Equal("Pending", zone1Status.Data.OverallStatus);
+        Assert.Equal(1, zone1Status.Data!.QueuedCount);
+        Assert.Equal("Queued", zone1Status.Data.OverallStatus);
 
         var commands = await service.GetRequestCommandsAsync(requestId, Guid.NewGuid(), UserRole.EnterpriseAdmin, null);
         Assert.True(commands.Succeeded);
         var cmd = Assert.Single(commands.Data!);
         Assert.Equal("MTR-Z1", cmd.MeterNumber);
-        Assert.Equal(MeterCommandStatus.Pending, cmd.Status);
+        Assert.Equal(MeterCommandStatus.Queued, cmd.Status);
     }
 
     [Fact]
     public async Task MeterCommandsController_CreateAndGetEndpoints_ReturnExpectedHttpResults()
     {
-        var (service, repo, _) = CreateSut();
+        var (service, repo, _, _) = CreateSut();
         var zoneId = Guid.NewGuid();
         var meter = new Meter { MeterNumber = "MTR-API-1", ZoneId = zoneId, CustomerId = Guid.NewGuid() };
         repo.Meters.Add(meter);
