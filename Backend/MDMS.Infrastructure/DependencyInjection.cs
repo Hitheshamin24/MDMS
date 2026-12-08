@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.Configure<RabbitMqSettings>(configuration.GetSection(RabbitMqSettings.SectionName));
         services.Configure<BillingSettings>(configuration.GetSection(BillingSettings.SectionName));
+        services.Configure<AlertSettings>(configuration.GetSection(AlertSettings.SectionName));
         services.AddScoped<IMeterCommandPublisher, RabbitMqMeterCommandPublisher>();
         services.AddScoped<IMeterCommandSimulator, SimulatedMeterCommandExecutor>();
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));

@@ -32,6 +32,7 @@ public class AlertRepository : IAlertRepository
             .Include(a => a.Zone)
             .Include(a => a.Meter)
             .Include(a => a.Customer)
+            .OrderByDescending(a => a.CreatedAt)
             .AsNoTracking()
             .ToListAsync();
     }
@@ -104,6 +105,7 @@ public class AlertRepository : IAlertRepository
             .Include(a => a.Meter)
             .Include(a => a.Customer)
             .Where(a => a.ZoneId == zoneId)
+            .OrderByDescending(a => a.CreatedAt)
             .AsNoTracking()
             .ToListAsync();
     }
@@ -115,6 +117,7 @@ public class AlertRepository : IAlertRepository
             .Include(a => a.Meter)
             .Include(a => a.Customer)
             .Where(a => a.CustomerId == customerId)
+            .OrderByDescending(a => a.CreatedAt)
             .AsNoTracking()
             .ToListAsync();
     }
@@ -139,5 +142,23 @@ public class AlertRepository : IAlertRepository
             .Where(a => a.Severity == severity)
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task<bool> ExistsHighConsumptionAlertAsync(
+        Guid meterId,
+        DateTime periodStartUtc,
+        DateTime periodEndUtc)
+    {
+        return await _context.Alerts.AnyAsync(a =>
+            a.MeterId == meterId &&
+            a.Type == AlertType.HighConsumption &&
+            (a.Status != AlertStatus.Resolved ||
+             (a.CreatedAt >= periodStartUtc && a.CreatedAt < periodEndUtc)));
+    }
+
+    public async Task AddAsync(Alert alert)
+    {
+        await _context.Alerts.AddAsync(alert);
+        await _context.SaveChangesAsync();
     }
 }

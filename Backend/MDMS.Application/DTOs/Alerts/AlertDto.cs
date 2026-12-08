@@ -23,4 +23,6 @@ public class AlertDto
     public AlertSeverity Severity { get; set; }
 
     public AlertStatus Status { get; set; }
+
+    public DateTime CreatedAt { get; set; }
 }

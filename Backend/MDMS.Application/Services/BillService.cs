@@ -13,6 +13,7 @@ public class BillService : IBillService
     private readonly IBillRepository _billRepository;
     private readonly IMeterRepository _meterRepository;
     private readonly IMeterReadingRepository _readingRepository;
+    private readonly IAlertService _alertService;
     private readonly BillingSettings _billingSettings;
     private readonly IAuditLogService _auditLogService;
     private readonly ILogger<BillService> _logger;
@@ -21,6 +22,7 @@ public class BillService : IBillService
         IBillRepository billRepository,
         IMeterRepository meterRepository,
         IMeterReadingRepository readingRepository,
+        IAlertService alertService,
         IOptions<BillingSettings> billingSettings,
         IAuditLogService auditLogService,
         ILogger<BillService> logger)
@@ -28,6 +30,7 @@ public class BillService : IBillService
         _billRepository = billRepository;
         _meterRepository = meterRepository;
         _readingRepository = readingRepository;
+        _alertService = alertService;
         _billingSettings = billingSettings.Value;
         _auditLogService = auditLogService;
         _logger = logger;
@@ -162,6 +165,7 @@ public class BillService : IBillService
 
         var existingBillMeterIds = await _billRepository.GetMeterIdsWithBillForMonthAsync(billingMonthUtc);
         var billsToCreate = new List<Bill>();
+        var generatedMeterConsumptions = new List<(Meter Meter, decimal TotalConsumption)>();
         var generatedDtos = new List<BillDto>();
         var skippedDuplicateCount = 0;
         var skippedNoReadingsCount = 0;
@@ -205,6 +209,7 @@ public class BillService : IBillService
             };
 
             billsToCreate.Add(bill);
+            generatedMeterConsumptions.Add((meter, totalConsumption));
             generatedDtos.Add(new BillDto
             {
                 Id = bill.Id,
@@ -247,6 +252,15 @@ public class BillService : IBillService
         {
             await _billRepository.AddRangeAsync(billsToCreate);
             await _auditLogService.LogAsync(actorUserId, "Generate", "Bill", "Success");
+
+            foreach (var (meter, totalConsumption) in generatedMeterConsumptions)
+            {
+                await _alertService.EvaluateHighConsumptionAsync(
+                    meter,
+                    totalConsumption,
+                    billingMonthUtc,
+                    periodEndUtc);
+            }
 
             _logger.LogInformation(
                 "Generated {GeneratedCount} bill(s) for {BillingMonth:yyyy-MM} at fixed tariff {Tariff} by user {UserId}. SkippedDuplicate={SkippedDuplicate}, SkippedNoReadings={SkippedNoReadings}.",

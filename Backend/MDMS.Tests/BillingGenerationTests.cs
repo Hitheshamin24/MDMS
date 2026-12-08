@@ -81,14 +81,24 @@ public class BillingGenerationTests
         var billRepo = new FakeBillRepository();
         var meterRepo = new FakeMeterRepository();
         var readingRepo = new FakeMeterReadingRepository();
+        var alertRepo = new FakeAlertRepository();
+        var zoneSettingsRepo = new FakeZoneSettingsRepository();
         var audit = new FakeAuditLogService();
+        var alertService = new AlertService(
+            alertRepo,
+            zoneSettingsRepo,
+            meterRepo,
+            Options.Create(new AlertSettings { DefaultHighConsumptionThreshold = 300m }),
+            audit,
+            NullLogger<AlertService>.Instance);
+
         var options = Options.Create(new BillingSettings
         {
             FixedTariffPerKwh = fixedTariff,
             DueDaysAfterBillingMonth = 14
         });
 
-        var service = new BillService(billRepo, meterRepo, readingRepo, options, audit, NullLogger<BillService>.Instance);
+        var service = new BillService(billRepo, meterRepo, readingRepo, alertService, options, audit, NullLogger<BillService>.Instance);
         return (service, billRepo, meterRepo, readingRepo, audit);
     }
 

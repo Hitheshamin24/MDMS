@@ -20,4 +20,8 @@ public interface IAlertRepository
     Task<IEnumerable<Alert>> GetByStatusAsync(AlertStatus status);
 
     Task<IEnumerable<Alert>> GetBySeverityAsync(AlertSeverity severity);
+
+    Task<bool> ExistsHighConsumptionAlertAsync(Guid meterId, DateTime periodStartUtc, DateTime periodEndUtc);
+
+    Task AddAsync(Alert alert);
 }

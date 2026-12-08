@@ -378,6 +378,18 @@ public sealed class FakeAlertRepository : IAlertRepository
 
     public Task<IEnumerable<Alert>> GetBySeverityAsync(AlertSeverity severity) =>
         Task.FromResult<IEnumerable<Alert>>(Alerts.Where(a => a.Severity == severity));
+
+    public Task<bool> ExistsHighConsumptionAlertAsync(Guid meterId, DateTime periodStartUtc, DateTime periodEndUtc) =>
+        Task.FromResult(Alerts.Any(a =>
+            a.MeterId == meterId &&
+            a.Type == AlertType.HighConsumption &&
+            (a.Status != AlertStatus.Resolved || (a.CreatedAt >= periodStartUtc && a.CreatedAt < periodEndUtc))));
+
+    public Task AddAsync(Alert alert)
+    {
+        Alerts.Add(alert);
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class FakeReportRepository : IReportRepository

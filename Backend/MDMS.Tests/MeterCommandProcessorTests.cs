@@ -1,9 +1,12 @@
+using MDMS.Application.Common;
 using MDMS.Application.DTOs.MeterCommands;
 using MDMS.Application.Interfaces;
 using MDMS.Application.Services;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
+using MDMS.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace MDMS.Tests;
 
@@ -127,7 +130,15 @@ public class MeterCommandProcessorTests
         request.Commands.Add(command);
         repo.Requests.Add(request);
 
-        var processor = new MeterCommandProcessor(repo, simulator, NullLogger<MeterCommandProcessor>.Instance);
+        var alertService = new AlertService(
+            new FakeAlertRepository(),
+            new FakeZoneSettingsRepository(),
+            new FakeMeterRepository(),
+            Options.Create(new AlertSettings { DefaultHighConsumptionThreshold = 300m }),
+            new FakeAuditLogService(),
+            NullLogger<AlertService>.Instance);
+
+        var processor = new MeterCommandProcessor(repo, simulator, alertService, NullLogger<MeterCommandProcessor>.Instance);
         return (processor, repo, simulator, command, request);
     }
 

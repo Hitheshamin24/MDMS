@@ -10,15 +10,18 @@ public class MeterCommandProcessor : IMeterCommandProcessor
 {
     private readonly IBulkMeterCommandRepository _commandRepository;
     private readonly IMeterCommandSimulator _simulator;
+    private readonly IAlertService _alertService;
     private readonly ILogger<MeterCommandProcessor> _logger;
 
     public MeterCommandProcessor(
         IBulkMeterCommandRepository commandRepository,
         IMeterCommandSimulator simulator,
+        IAlertService alertService,
         ILogger<MeterCommandProcessor> logger)
     {
         _commandRepository = commandRepository;
         _simulator = simulator;
+        _alertService = alertService;
         _logger = logger;
     }
 
@@ -69,6 +72,7 @@ public class MeterCommandProcessor : IMeterCommandProcessor
                 throw new InvalidOperationException($"Meter {command.Meter.MeterNumber} is inactive ({command.Meter.Status}).");
 
             string resultText;
+            decimal? recordedConsumptionDelta = null;
             switch (command.CommandType)
             {
                 case MeterCommandType.PingMeter:
@@ -88,6 +92,9 @@ public class MeterCommandProcessor : IMeterCommandProcessor
                         Notes = $"Collected via bulk command {command.Id}"
                     }, cancellationToken);
 
+                    if (latestValue.HasValue && nextReadingValue > latestValue.Value)
+                        recordedConsumptionDelta = nextReadingValue - latestValue.Value;
+
                     resultText = $"Latest reading recorded: {nextReadingValue:F2} kWh.";
                     break;
 
@@ -103,6 +110,16 @@ public class MeterCommandProcessor : IMeterCommandProcessor
 
             UpdateParentSummaryCounts(command.BulkCommandRequest, completedAt);
             await _commandRepository.SaveChangesAsync(cancellationToken);
+
+            if (recordedConsumptionDelta.HasValue)
+            {
+                var periodStartUtc = new DateTime(completedAt.Year, completedAt.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                await _alertService.EvaluateHighConsumptionAsync(
+                    command.Meter,
+                    recordedConsumptionDelta.Value,
+                    periodStartUtc,
+                    periodStartUtc.AddMonths(1));
+            }
 
             _logger.LogInformation(
                 "Meter command {CommandId} ({CommandType}) for meter {MeterNumber} succeeded: {Result}",

@@ -1,3 +1,4 @@
+using MDMS.API.Extensions;
 using MDMS.Application.DTOs.Alerts;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Enums;
@@ -152,6 +153,22 @@ public class AlertsController : ControllerBase
     {
         var alerts = await _alertService.GetBySeverityAsync(severity);
         return FilterAlertsForCurrentUser(alerts);
+    }
+
+    [Authorize(Policy = "AdminAccess")]
+    [HttpPost("evaluate")]
+    public async Task<IActionResult> EvaluateHighConsumption([FromBody] EvaluateHighConsumptionRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _alertService.EvaluateMeterConsumptionAsync(
+            request,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
     }
 
     private IActionResult FilterAlertsForCurrentUser(IEnumerable<AlertDto> alerts)
