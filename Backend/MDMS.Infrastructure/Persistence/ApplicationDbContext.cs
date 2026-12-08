@@ -23,6 +23,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<BulkCommandRequest> BulkCommandRequests => Set<BulkCommandRequest>();
+    public DbSet<MeterCommand> MeterCommands => Set<MeterCommand>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -177,8 +180,24 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     entity.HasIndex(rt => rt.ExpiresAt);
 });
+        // One User can create multiple BulkCommandRequests
+        modelBuilder.Entity<BulkCommandRequest>()
+            .HasOne(b => b.Requester)
+            .WithMany()
+            .HasForeignKey(b => b.RequestedBy)
+            .OnDelete(DeleteBehavior.Restrict);
+        // One BulkCommandRequest can contain multiple MeterCommands
+        modelBuilder.Entity<MeterCommand>()
+            .HasOne(mc => mc.BulkCommandRequest)
+            .WithMany(br => br.Commands)
+            .HasForeignKey(mc => mc.BulkCommandRequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // One Meter can have multiple MeterCommands
+        modelBuilder.Entity<MeterCommand>()
+            .HasOne(mc => mc.Meter)
+            .WithMany()
+            .HasForeignKey(mc => mc.MeterId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
-
-
-
 }

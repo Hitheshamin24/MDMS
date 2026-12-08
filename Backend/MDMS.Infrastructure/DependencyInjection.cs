@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IZoneSettingsRepository, ZoneSettingsRepository>();
         services.AddScoped<IEnterpriseSettingsRepository, EnterpriseSettingsRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IBulkMeterCommandRepository, BulkMeterCommandRepository>();
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<ISmsService, SimulatedSmsService>();
