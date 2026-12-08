@@ -1,4 +1,6 @@
+using MDMS.API.Extensions;
 using MDMS.Application.DTOs.Bills;
+using MDMS.Application.DTOs.Payments;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -12,17 +14,20 @@ namespace MDMS.API.Controllers;
 public class BillsController : ControllerBase
 {
     private readonly IBillService _billService;
+    private readonly IPaymentService _paymentService;
     private readonly IMeterService _meterService;
     private readonly IUserService _userService;
     private readonly ICurrentUserService _currentUser;
 
     public BillsController(
         IBillService billService,
+        IPaymentService paymentService,
         IMeterService meterService,
         IUserService userService,
         ICurrentUserService currentUser)
     {
         _billService = billService;
+        _paymentService = paymentService;
         _meterService = meterService;
         _userService = userService;
         _currentUser = currentUser;
@@ -180,5 +185,35 @@ public class BillsController : ControllerBase
             return Ok(await _billService.GetByCustomerIdAndStatusAsync(customerId, status));
 
         return Forbid();
+    }
+
+    [HttpPost("{id:guid}/payments/mock")]
+    public async Task<IActionResult> ProcessMockPayment(Guid id, [FromBody] MockPaymentRequest request)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _paymentService.ProcessMockPaymentAsync(
+            id,
+            request,
+            _currentUser.UserId,
+            actorRole);
+
+        return this.ToActionResult(result);
+    }
+
+    [HttpGet("{id:guid}/payments")]
+    public async Task<IActionResult> GetPaymentsForBill(Guid id)
+    {
+        if (_currentUser.Role is not UserRole actorRole)
+            return Unauthorized();
+
+        var result = await _paymentService.GetByBillIdAsync(
+            id,
+            _currentUser.UserId,
+            actorRole,
+            _currentUser.ZoneId);
+
+        return this.ToActionResult(result);
     }
 }

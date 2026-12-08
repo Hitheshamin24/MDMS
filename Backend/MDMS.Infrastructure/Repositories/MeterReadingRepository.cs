@@ -78,4 +78,13 @@ public class MeterReadingRepository : IMeterReadingRepository
             .AsNoTracking()
             .ToListAsync();
     }
+
+    public async Task<MeterReading?> GetLatestReadingBeforeAsync(Guid meterId, DateTime beforeUtc)
+    {
+        return await _context.MeterReadings
+            .Where(r => r.MeterId == meterId && r.ReadingTimeStamp < beforeUtc)
+            .OrderByDescending(r => r.ReadingTimeStamp)
+            .AsNoTracking()
+            .FirstOrDefaultAsync();
+    }
 }

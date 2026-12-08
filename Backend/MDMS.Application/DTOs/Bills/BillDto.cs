@@ -16,6 +16,8 @@ public class BillDto
 
     public DateTime BillingMonth { get; set; }
 
+    public decimal? TotalConsumption { get; set; }
+
     public decimal Amount { get; set; }
 
     public DateTime DueDate { get; set; }

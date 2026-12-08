@@ -18,4 +18,6 @@ public interface IMeterReadingRepository
         Guid meterId,
         DateTime startDate,
         DateTime endDate);
+
+    Task<MeterReading?> GetLatestReadingBeforeAsync(Guid meterId, DateTime beforeUtc);
 }

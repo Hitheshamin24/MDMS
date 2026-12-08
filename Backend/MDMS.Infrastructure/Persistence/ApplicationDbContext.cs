@@ -25,6 +25,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<BulkCommandRequest> BulkCommandRequests => Set<BulkCommandRequest>();
     public DbSet<MeterCommand> MeterCommands => Set<MeterCommand>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -199,5 +200,32 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             .WithMany()
             .HasForeignKey(mc => mc.MeterId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+
+            entity.Property(p => p.PaymentReference)
+                .IsRequired()
+                .HasMaxLength(64);
+
+            entity.Property(p => p.FailureReason)
+                .HasMaxLength(256);
+
+            entity.HasOne(p => p.Bill)
+                .WithMany(b => b.Payments)
+                .HasForeignKey(p => p.BillId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.Customer)
+                .WithMany()
+                .HasForeignKey(p => p.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(p => p.PaymentReference)
+                .IsUnique();
+
+            entity.HasIndex(p => p.BillId);
+        });
     }
 }

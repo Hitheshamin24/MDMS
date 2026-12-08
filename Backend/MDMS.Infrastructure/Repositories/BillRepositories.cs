@@ -160,4 +160,30 @@ public class BillRepository : IBillRepository
             .AsNoTracking()
             .ToListAsync();
     }
+
+    public async Task<bool> ExistsForMeterAndMonthAsync(Guid meterId, DateTime billingMonthUtc)
+    {
+        return await _context.Bills
+            .AnyAsync(b => b.MeterId == meterId && b.BillingMonth == billingMonthUtc);
+    }
+
+    public async Task<HashSet<Guid>> GetMeterIdsWithBillForMonthAsync(DateTime billingMonthUtc)
+    {
+        var ids = await _context.Bills
+            .Where(b => b.BillingMonth == billingMonthUtc)
+            .Select(b => b.MeterId)
+            .ToListAsync();
+
+        return ids.ToHashSet();
+    }
+
+    public async Task AddRangeAsync(IEnumerable<Bill> bills)
+    {
+        var billList = bills.ToList();
+        if (billList.Count == 0)
+            return;
+
+        await _context.Bills.AddRangeAsync(billList);
+        await _context.SaveChangesAsync();
+    }
 }

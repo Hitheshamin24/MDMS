@@ -15,5 +15,6 @@ public class Bill : BaseEntity
     public User Customer{get;set;}=null!;
     public Meter Meter{get;set;}=null!;
     public ICollection<BillDay> BillDays{get;set;}=new List<BillDay>();
+    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 
 }

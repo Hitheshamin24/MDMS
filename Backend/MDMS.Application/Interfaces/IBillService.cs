@@ -23,4 +23,10 @@ public interface IBillService
     Task<IEnumerable<BillDto>> GetByZoneIdAndStatusAsync(Guid zoneId, BillStatus status);
 
     Task<IEnumerable<BillDto>> GetByCustomerIdAndStatusAsync(Guid customerId, BillStatus status);
+
+    Task<ServiceResult<GenerateBillsResponseDto>> GenerateBillsAsync(
+        GenerateBillRequest request,
+        Guid? actorUserId,
+        UserRole actorRole,
+        Guid? actorZoneId);
 }

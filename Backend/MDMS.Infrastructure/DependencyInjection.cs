@@ -1,3 +1,4 @@
+using MDMS.Application.Common;
 using MDMS.Application.Interfaces;
 using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Identity;
@@ -55,7 +56,9 @@ public static class DependencyInjection
         services.AddScoped<IEnterpriseSettingsRepository, EnterpriseSettingsRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IBulkMeterCommandRepository, BulkMeterCommandRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.Configure<RabbitMqSettings>(configuration.GetSection(RabbitMqSettings.SectionName));
+        services.Configure<BillingSettings>(configuration.GetSection(BillingSettings.SectionName));
         services.AddScoped<IMeterCommandPublisher, RabbitMqMeterCommandPublisher>();
         services.AddScoped<IMeterCommandSimulator, SimulatedMeterCommandExecutor>();
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));

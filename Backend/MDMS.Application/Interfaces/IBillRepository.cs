@@ -24,4 +24,10 @@ public interface IBillRepository
     Task<IEnumerable<Bill>> GetByZoneIdAndStatusAsync(Guid zoneId, BillStatus status);
 
     Task<IEnumerable<Bill>> GetByCustomerIdAndStatusAsync(Guid customerId, BillStatus status);
+
+    Task<bool> ExistsForMeterAndMonthAsync(Guid meterId, DateTime billingMonthUtc);
+
+    Task<HashSet<Guid>> GetMeterIdsWithBillForMonthAsync(DateTime billingMonthUtc);
+
+    Task AddRangeAsync(IEnumerable<Bill> bills);
 }
