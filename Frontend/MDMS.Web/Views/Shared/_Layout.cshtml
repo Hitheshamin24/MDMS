@@ -45,6 +45,13 @@
                     <span>◉</span> Meters
                 </a>
 
+                @if (isAdmin)
+                {
+                    <a asp-controller="MeterCommands" asp-action="Index" class="nav-link">
+                        <span>⚡</span> Bulk Commands
+                    </a>
+                }
+
                 <a asp-controller="MeterReadings" asp-action="Index" class="nav-link">
                     <span>⌁</span> Meter Readings
                 </a>

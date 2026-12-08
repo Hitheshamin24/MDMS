@@ -36,7 +36,6 @@ public class PaymentRepository : IPaymentRepository
         await using var transaction = await _context.Database.BeginTransactionAsync();
 
         await _context.Payments.AddAsync(payment);
-        _context.Bills.Update(bill);
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();

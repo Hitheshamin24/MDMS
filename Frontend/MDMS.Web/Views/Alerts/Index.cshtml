@@ -1,91 +1,182 @@
-@model List<MDMS.Web.Models.DTOs.AlertDto>
+@model MDMS.Web.Models.ViewModels.AlertsIndexViewModel
 
 @{
     ViewData["Title"] = "Alerts";
+    var isAdmin = User.IsInRole("EnterpriseAdmin") || User.IsInRole("ZoneAdmin");
+
+    string AlertTypeLabel(int type) => type switch
+    {
+        1 => "High Consumption",
+        2 => "Low Consumption",
+        3 => "Abnormal Reading",
+        4 => "Inactive Meter",
+        5 => "Maintenance",
+        _ => $"Type {type}"
+    };
+
+    string SeverityLabel(int severity) => severity switch
+    {
+        1 => "Low",
+        2 => "Medium",
+        3 => "High",
+        4 => "Critical",
+        _ => $"Severity {severity}"
+    };
+
+    string SeverityBadge(int severity) => severity switch
+    {
+        1 => "bg-success",
+        2 => "bg-warning text-dark",
+        3 => "bg-danger",
+        4 => "bg-dark",
+        _ => "bg-secondary"
+    };
+
+    string StatusLabel(int status) => status switch
+    {
+        1 => "Open",
+        2 => "Acknowledged",
+        3 => "Resolved",
+        _ => $"Status {status}"
+    };
+
+    string StatusBadge(int status) => status switch
+    {
+        1 => "bg-danger",
+        2 => "bg-warning text-dark",
+        3 => "bg-success",
+        _ => "bg-secondary"
+    };
 }
 
-<div class="container-fluid">
+<div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="fw-bold mb-1">Alerts</h2>
-            <p class="text-muted mb-0">Monitor meter-related alerts across all zones.</p>
+            <p class="text-muted mb-0">Monitor high-consumption and meter alerts in your authorized scope.</p>
         </div>
 
         <span class="badge bg-primary fs-6">
-            Total Alerts: @Model.Count
+            Total Alerts: @Model.Alerts.Count
         </span>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Customer</th>
-                            <th>Meter Number</th>
-                            <th>Zone</th>
-                            <th>Alert Type</th>
-                            <th>Severity</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
+    @if (TempData["StatusMessage"] is string statusMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+            @statusMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+            @errMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
 
-                    <tbody>
-                        @if (Model.Any())
-                        {
-                            @foreach (var alert in Model)
+    @if (isAdmin)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Evaluate High Consumption Alert</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Evaluate" method="post" id="evaluateAlertForm" class="row g-3 align-items-end">
+                    @Html.AntiForgeryToken()
+
+                    <div class="col-md-5">
+                        <label for="evalMeterId" class="form-label small fw-semibold">Meter</label>
+                        <select class="form-select" id="evalMeterId" name="meterId" required>
+                            @foreach (var meter in Model.Meters)
                             {
-                                <tr>
-                                    <td class="fw-semibold">
-                                        @alert.CustomerName
-                                    </td>
-
-                                    <td>@alert.MeterNumber</td>
-
-                                    <td>@alert.ZoneName</td>
-
-                                    <td>
-                                        <span class="badge bg-secondary">
-                                            @alert.Type
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        @{
-                                            var severityClass = alert.Severity switch
-                                            {
-                                                1 => "bg-success",
-                                                2 => "bg-warning text-dark",
-                                                3 => "bg-danger",
-                                                _ => "bg-secondary"
-                                            };
-                                        }
-
-                                        <span class="badge @severityClass">
-                                            @alert.Severity
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <span class="badge bg-info text-dark">
-                                            @alert.Status
-                                        </span>
-                                    </td>
-                                </tr>
+                                <option value="@meter.Id">@meter.MeterNumber (@meter.ZoneName)</option>
                             }
-                        }
-                        else
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="evalConsumption" class="form-label small fw-semibold">Consumption (kWh)</label>
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="evalConsumption" name="consumption" placeholder="e.g. 450" required />
+                    </div>
+
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary w-100" id="evaluateBtn" disabled="@(!Model.Meters.Any())">
+                            <span class="spinner-border spinner-border-sm d-none me-1" id="evaluateSpinner" role="status" aria-hidden="true"></span>
+                            Evaluate Threshold
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        <th>Meter Number</th>
+                        <th>Zone</th>
+                        <th>Alert Type</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Created (UTC)</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.Alerts.Any())
+                    {
+                        @foreach (var alert in Model.Alerts)
                         {
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-4">
-                                    No alerts found.
+                                <td class="fw-semibold">@(string.IsNullOrWhiteSpace(alert.CustomerName) ? "-" : alert.CustomerName)</td>
+                                <td>@(string.IsNullOrWhiteSpace(alert.MeterNumber) ? "-" : alert.MeterNumber)</td>
+                                <td>@(string.IsNullOrWhiteSpace(alert.ZoneName) ? "-" : alert.ZoneName)</td>
+                                <td>
+                                    <span class="badge bg-secondary">@AlertTypeLabel(alert.Type)</span>
+                                </td>
+                                <td>
+                                    <span class="badge @SeverityBadge(alert.Severity)">@SeverityLabel(alert.Severity)</span>
+                                </td>
+                                <td>
+                                    <span class="badge @StatusBadge(alert.Status)">@StatusLabel(alert.Status)</span>
+                                </td>
+                                <td class="small text-muted">
+                                    @(alert.CreatedAt == default ? "-" : alert.CreatedAt.ToString("dd MMM yyyy HH:mm"))
                                 </td>
                             </tr>
                         }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No alerts found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const evalForm = document.getElementById('evaluateAlertForm');
+            const evalBtn = document.getElementById('evaluateBtn');
+            const evalSpinner = document.getElementById('evaluateSpinner');
+            if (evalForm && evalBtn && evalSpinner) {
+                evalForm.addEventListener('submit', () => {
+                    evalBtn.disabled = true;
+                    evalSpinner.classList.remove('d-none');
+                });
+            }
+        })();
+    </script>
+}

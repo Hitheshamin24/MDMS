@@ -1,0 +1,409 @@
+@model MDMS.Web.Models.ViewModels.BulkMeterCommandsViewModel
+
+@{
+    ViewData["Title"] = "Bulk Meter Commands";
+
+    string CommandTypeLabel(int type) => type switch
+    {
+        1 => "Ping Meter",
+        2 => "Request Latest Reading",
+        _ => $"Unknown ({type})"
+    };
+
+    string CommandStatusLabel(int status) => status switch
+    {
+        1 => "Pending",
+        2 => "Queued",
+        3 => "Processing",
+        4 => "Succeeded",
+        5 => "Failed",
+        _ => "Unknown"
+    };
+
+    string CommandStatusBadge(int status) => status switch
+    {
+        1 => "bg-secondary",
+        2 => "bg-info text-dark",
+        3 => "bg-warning text-dark",
+        4 => "bg-success",
+        5 => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    string OverallStatusBadge(string status) => status switch
+    {
+        "Completed" => "bg-success",
+        "Failed" => "bg-danger",
+        "PartiallyCompleted" => "bg-warning text-dark",
+        "Processing" or "InProgress" => "bg-warning text-dark",
+        "Queued" => "bg-info text-dark",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Bulk Meter Commands</h2>
+            <p class="text-muted mb-0">Dispatch Ping or Latest Reading commands asynchronously via RabbitMQ.</p>
+        </div>
+    </div>
+
+    @if (TempData["StatusMessage"] is string statusMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+            @statusMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+            @errMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Create Bulk Command Form -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Create Bulk Command</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" id="bulkCommandForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label for="commandType" class="form-label fw-semibold">Command Type</label>
+                            <select class="form-select" id="commandType" name="commandType" required>
+                                <option value="1">Ping Meter</option>
+                                <option value="2">Request Latest Reading</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">
+                                Select Meters (@Model.AvailableMeters.Count available)
+                            </label>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" id="selectAllActiveBtn">Select Active</button>
+                                <button type="button" class="btn btn-outline-secondary" id="clearMetersBtn">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="border rounded p-2 mb-3" style="max-height: 300px; overflow-y: auto;">
+                            @if (!Model.AvailableMeters.Any())
+                            {
+                                <p class="text-muted small mb-0 p-2">No meters available in your scope.</p>
+                            }
+                            else
+                            {
+                                @foreach (var meter in Model.AvailableMeters)
+                                {
+                                    var isActive = meter.Status == 1;
+                                    <div class="form-check py-1 border-bottom">
+                                        <input class="form-check-input meter-checkbox"
+                                               type="checkbox"
+                                               name="meterIds"
+                                               value="@meter.Id"
+                                               id="meter_@meter.Id"
+                                               data-active="@(isActive ? "true" : "false")" />
+                                        <label class="form-check-label d-flex justify-content-between align-items-center w-100 small" for="meter_@meter.Id">
+                                            <span>
+                                                <strong>@meter.MeterNumber</strong>
+                                                <span class="text-muted">(@meter.ZoneName)</span>
+                                            </span>
+                                            <span class="badge @(isActive ? "bg-success" : "bg-secondary")">
+                                                @(isActive ? "Active" : "Inactive")
+                                            </span>
+                                        </label>
+                                    </div>
+                                }
+                            }
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100" id="submitCommandBtn" disabled="@(!Model.AvailableMeters.Any())">
+                            <span class="spinner-border spinner-border-sm d-none me-1" id="submitSpinner" role="status" aria-hidden="true"></span>
+                            Send Bulk Command
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Bulk Command Requests -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Recent Bulk Requests</h5>
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Refresh List</a>
+                </div>
+                <div class="card-body p-0 table-responsive" style="max-height: 440px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Command</th>
+                                <th>Meters</th>
+                                <th>Succeeded / Failed</th>
+                                <th>Status</th>
+                                <th>Created (UTC)</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.RecentRequests.Any())
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">No bulk command requests submitted yet.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var req in Model.RecentRequests)
+                                {
+                                    var isSelected = Model.SelectedRequest?.RequestId == req.RequestId;
+                                    <tr class="@(isSelected ? "table-primary" : "")">
+                                        <td class="fw-semibold">@CommandTypeLabel(req.CommandType)</td>
+                                        <td>@req.TotalMeters</td>
+                                        <td>
+                                            <span class="text-success fw-semibold">@req.SucceededCount</span> /
+                                            <span class="text-danger fw-semibold">@req.FailedCount</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @OverallStatusBadge(req.OverallStatus)">@req.OverallStatus</span>
+                                        </td>
+                                        <td>@req.CreatedAt.ToString("dd MMM HH:mm:ss")</td>
+                                        <td>
+                                            <a asp-action="Index" asp-route-requestId="@req.RequestId" class="btn btn-sm btn-outline-primary">
+                                                Inspect
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Selected Request & Individual Meter Command Statuses -->
+    @if (Model.SelectedRequest is not null)
+    {
+        var selected = Model.SelectedRequest;
+        var isInProgress = selected.OverallStatus is "Pending" or "Queued" or "InProgress" or "Processing";
+
+        <div class="card border-0 shadow-sm mt-4" id="selectedRequestCard"
+             data-request-id="@selected.RequestId"
+             data-in-progress="@(isInProgress ? "true" : "false")">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h5 class="mb-0 fw-bold">
+                        Request Details: @CommandTypeLabel(selected.CommandType)
+                    </h5>
+                    <small class="text-muted">Request ID: @selected.RequestId</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge @OverallStatusBadge(selected.OverallStatus) fs-6" id="overallStatusBadge">
+                        @selected.OverallStatus
+                    </span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="refreshSelectedBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-1" id="refreshSpinner" role="status" aria-hidden="true"></span>
+                        Refresh Status
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3 mb-4 text-center">
+                    <div class="col-6 col-md-2">
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">Total</div>
+                            <div class="fs-5 fw-bold" id="countTotal">@selected.TotalMeters</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">Pending</div>
+                            <div class="fs-5 fw-bold text-secondary" id="countPending">@selected.PendingCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">Queued</div>
+                            <div class="fs-5 fw-bold text-info" id="countQueued">@selected.QueuedCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">Processing</div>
+                            <div class="fs-5 fw-bold text-warning" id="countProcessing">@selected.ProcessingCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">Succeeded</div>
+                            <div class="fs-5 fw-bold text-success" id="countSucceeded">@selected.SucceededCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">Failed</div>
+                            <div class="fs-5 fw-bold text-danger" id="countFailed">@selected.FailedCount</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Meter Number</th>
+                                <th>Command Type</th>
+                                <th>Status</th>
+                                <th>Retries</th>
+                                <th>Result</th>
+                                <th>Executed At (UTC)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="commandsTableBody">
+                            @foreach (var cmd in Model.SelectedCommands)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@cmd.MeterNumber</td>
+                                    <td>@CommandTypeLabel(cmd.CommandType)</td>
+                                    <td>
+                                        <span class="badge @CommandStatusBadge(cmd.Status)">@CommandStatusLabel(cmd.Status)</span>
+                                    </td>
+                                    <td>@cmd.RetryCount</td>
+                                    <td>@(string.IsNullOrWhiteSpace(cmd.Result) ? "-" : cmd.Result)</td>
+                                    <td>@(cmd.ExecutedAt?.ToString("dd MMM yyyy HH:mm:ss") ?? "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('bulkCommandForm');
+            const submitBtn = document.getElementById('submitCommandBtn');
+            const submitSpinner = document.getElementById('submitSpinner');
+            const selectAllActiveBtn = document.getElementById('selectAllActiveBtn');
+            const clearMetersBtn = document.getElementById('clearMetersBtn');
+
+            if (selectAllActiveBtn) {
+                selectAllActiveBtn.addEventListener('click', () => {
+                    document.querySelectorAll('.meter-checkbox').forEach(cb => {
+                        cb.checked = cb.dataset.active === 'true';
+                    });
+                });
+            }
+
+            if (clearMetersBtn) {
+                clearMetersBtn.addEventListener('click', () => {
+                    document.querySelectorAll('.meter-checkbox').forEach(cb => cb.checked = false);
+                });
+            }
+
+            if (form && submitBtn && submitSpinner) {
+                form.addEventListener('submit', () => {
+                    submitBtn.disabled = true;
+                    submitSpinner.classList.remove('d-none');
+                });
+            }
+
+            const selectedCard = document.getElementById('selectedRequestCard');
+            const refreshBtn = document.getElementById('refreshSelectedBtn');
+            const refreshSpinner = document.getElementById('refreshSpinner');
+
+            if (!selectedCard) return;
+
+            const requestId = selectedCard.dataset.requestId;
+            const statusLabels = { 1: 'Pending', 2: 'Queued', 3: 'Processing', 4: 'Succeeded', 5: 'Failed' };
+            const statusBadges = {
+                1: 'bg-secondary',
+                2: 'bg-info text-dark',
+                3: 'bg-warning text-dark',
+                4: 'bg-success',
+                5: 'bg-danger'
+            };
+            const commandLabels = { 1: 'Ping Meter', 2: 'Request Latest Reading' };
+            const overallBadges = {
+                Completed: 'bg-success',
+                Failed: 'bg-danger',
+                PartiallyCompleted: 'bg-warning text-dark',
+                Processing: 'bg-warning text-dark',
+                InProgress: 'bg-warning text-dark',
+                Queued: 'bg-info text-dark',
+                Pending: 'bg-secondary'
+            };
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text ?? '';
+                return div.innerHTML;
+            }
+
+            async function refreshStatus() {
+                if (refreshSpinner) refreshSpinner.classList.remove('d-none');
+                try {
+                    const res = await fetch(`@Url.Action("StatusSnapshot", "MeterCommands")?requestId=${encodeURIComponent(requestId)}`);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const req = data.request;
+                    const cmds = data.commands || [];
+
+                    document.getElementById('countTotal').textContent = req.totalMeters;
+                    document.getElementById('countPending').textContent = req.pendingCount;
+                    document.getElementById('countQueued').textContent = req.queuedCount;
+                    document.getElementById('countProcessing').textContent = req.processingCount;
+                    document.getElementById('countSucceeded').textContent = req.succeededCount;
+                    document.getElementById('countFailed').textContent = req.failedCount;
+
+                    const badge = document.getElementById('overallStatusBadge');
+                    badge.textContent = req.overallStatus;
+                    badge.className = `badge ${overallBadges[req.overallStatus] || 'bg-secondary'} fs-6`;
+
+                    const tbody = document.getElementById('commandsTableBody');
+                    tbody.innerHTML = cmds.map(c => {
+                        const executed = c.executedAt ? new Date(c.executedAt).toISOString().replace('T', ' ').substring(0, 19) : '-';
+                        return `<tr>
+                            <td class="fw-semibold">${escapeHtml(c.meterNumber)}</td>
+                            <td>${escapeHtml(commandLabels[c.commandType] || String(c.commandType))}</td>
+                            <td><span class="badge ${statusBadges[c.status] || 'bg-secondary'}">${escapeHtml(statusLabels[c.status] || 'Unknown')}</span></td>
+                            <td>${c.retryCount}</td>
+                            <td>${escapeHtml(c.result || '-')}</td>
+                            <td>${escapeHtml(executed)}</td>
+                        </tr>`;
+                    }).join('');
+
+                    const stillRunning = ['Pending', 'Queued', 'InProgress', 'Processing'].includes(req.overallStatus);
+                    selectedCard.dataset.inProgress = stillRunning ? 'true' : 'false';
+                } finally {
+                    if (refreshSpinner) refreshSpinner.classList.add('d-none');
+                }
+            }
+
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', refreshStatus);
+            }
+
+            const pollTimer = setInterval(() => {
+                if (selectedCard.dataset.inProgress === 'true') {
+                    refreshStatus();
+                } else {
+                    clearInterval(pollTimer);
+                }
+            }, 3000);
+        })();
+    </script>
+}

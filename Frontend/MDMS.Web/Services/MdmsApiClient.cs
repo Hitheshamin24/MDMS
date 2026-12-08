@@ -356,17 +356,25 @@ public class MdmsApiClient : IMdmsApiClient
 
     private static async Task<string> ExtractErrorMessageAsync(HttpResponseMessage response, string fallback)
     {
+        var fallbackWithStatus = $"{fallback} (HTTP {(int)response.StatusCode})";
+
         try
         {
             var raw = await response.Content.ReadAsStringAsync();
             if (string.IsNullOrWhiteSpace(raw))
-                return fallback;
+                return fallbackWithStatus;
 
             using var doc = JsonDocument.Parse(raw);
             if (doc.RootElement.TryGetProperty("message", out var messageElement) &&
                 messageElement.ValueKind == JsonValueKind.String)
             {
-                return messageElement.GetString() ?? fallback;
+                return messageElement.GetString() ?? fallbackWithStatus;
+            }
+
+            if (doc.RootElement.TryGetProperty("title", out var titleElement) &&
+                titleElement.ValueKind == JsonValueKind.String)
+            {
+                return titleElement.GetString() ?? fallbackWithStatus;
             }
         }
         catch (JsonException)
@@ -374,6 +382,6 @@ public class MdmsApiClient : IMdmsApiClient
             // Ignore malformed JSON error payload and return fallback.
         }
 
-        return fallback;
+        return fallbackWithStatus;
     }
 }
