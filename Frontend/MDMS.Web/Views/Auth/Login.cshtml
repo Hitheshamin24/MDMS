@@ -1,10 +1,10 @@
 @model MDMS.Web.Models.Auth.LoginViewModel
 @{
     Layout = "_AuthLayout";
-    ViewData["Title"] = "Sign In";
+    ViewData["Title"] = L["Sign In"];
 }
 
-<h5 class="fw-semibold mb-3">Sign in to your account</h5>
+<h5 class="fw-semibold mb-3">@L["Sign in to your account"]</h5>
 
 @if (TempData["SuccessMessage"] is string successMessage)
 {
@@ -27,11 +27,11 @@
         <span asp-validation-for="Password" class="text-danger small"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary w-100 mb-3">Sign In</button>
+    <button type="submit" class="btn btn-primary w-100 mb-3">@L["Sign In"]</button>
 
     <div class="d-flex justify-content-between small">
-        <a asp-action="ForgotPassword">Forgot password?</a>
-        <a asp-action="RequestPasswordSetup">First-time password setup</a>
+        <a asp-action="ForgotPassword">@L["Forgot password?"]</a>
+        <a asp-action="RequestPasswordSetup">@L["First-time password setup"]</a>
     </div>
 </form>
 

@@ -1,43 +1,43 @@
 @model MDMS.Web.Models.ViewModels.BillPaymentsViewModel
 
 @{
-    ViewData["Title"] = "Bill Payments";
+    ViewData["Title"] = L["Bill Payments"];
     var bill = Model.Bill;
 
     string MethodLabel(int method) => method switch
     {
-        1 => "UPI",
-        2 => "Card",
-        3 => "NetBanking",
-        4 => "Wallet",
-        _ => "Unknown"
+        1 => L["UPI"].Value,
+        2 => L["Card"].Value,
+        3 => L["NetBanking"].Value,
+        4 => L["Wallet"].Value,
+        _ => L["Unknown"].Value
     };
 
     string BillStatusLabel(int status) => status switch
     {
-        1 => "Paid",
-        2 => "Pending",
-        3 => "Overdue",
-        4 => "Partially Paid",
-        _ => "Unknown"
+        1 => L["Paid"].Value,
+        2 => L["Pending"].Value,
+        3 => L["Overdue"].Value,
+        4 => L["Partially Paid"].Value,
+        _ => L["Unknown"].Value
     };
 }
 
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-1">Payment History</h2>
+            <h2 class="fw-bold mb-1">@L["Payment History"]</h2>
             @if (bill is not null)
             {
                 <p class="text-muted mb-0">
-                    Meter <strong>@bill.MeterNumber</strong> &middot; @bill.BillingMonth.ToString("MMMM yyyy")
-                    &middot; Bill Amount: <strong>₹@bill.Amount.ToString("N2")</strong>
-                    &middot; Status: <span class="badge bg-secondary">@BillStatusLabel(bill.Status)</span>
+                    @L["Meter"] <strong>@bill.MeterNumber</strong> &middot; @bill.BillingMonth.ToString("MMMM yyyy")
+                    &middot; @L["Bill Amount"]: <strong>₹@bill.Amount.ToString("N2")</strong>
+                    &middot; @L["Status"]: <span class="badge bg-secondary">@BillStatusLabel(bill.Status)</span>
                 </p>
             }
         </div>
 
-        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Bills</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">@L["Back to Bills"]</a>
     </div>
 
     <div class="card border-0 shadow-sm">
@@ -45,19 +45,19 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Reference</th>
-                        <th>Method</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Timestamp (UTC)</th>
-                        <th>Failure Reason</th>
+                        <th>@L["Reference"]</th>
+                        <th>@L["Method"]</th>
+                        <th>@L["Amount"]</th>
+                        <th>@L["Status"]</th>
+                        <th>@L["Timestamp (UTC)"]</th>
+                        <th>@L["Failure Reason"]</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Payments.Any())
                     {
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">No payment attempts recorded for this bill.</td>
+                            <td colspan="6" class="text-center text-muted py-4">@L["No payment attempts recorded for this bill."]</td>
                         </tr>
                     }
                     else
@@ -70,7 +70,7 @@
                                 <td>₹@p.Amount.ToString("N2")</td>
                                 <td>
                                     <span class="badge @(p.Status == 1 ? "bg-success" : "bg-danger")">
-                                        @(p.Status == 1 ? "Succeeded" : "Failed")
+                                        @(p.Status == 1 ? L["Succeeded"] : L["Failed"])
                                     </span>
                                 </td>
                                 <td>@p.PaidAt.ToString("dd MMM yyyy HH:mm:ss")</td>

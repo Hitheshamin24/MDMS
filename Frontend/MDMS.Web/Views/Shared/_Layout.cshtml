@@ -1,7 +1,9 @@
-﻿@using System.Security.Claims
+﻿@using System.Globalization
+@using System.Security.Claims
 @{
-    var userName = User.Identity?.Name ?? "User";
-    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "Guest";
+    var userName = User.Identity?.Name ?? L["User"].Value;
+    var userRoleKey = User.FindFirstValue(ClaimTypes.Role) ?? "Guest";
+    var userRole = L[userRoleKey].Value;
     var isEnterpriseAdmin = User.IsInRole("EnterpriseAdmin");
     var isAdmin = isEnterpriseAdmin || User.IsInRole("ZoneAdmin");
 
@@ -9,14 +11,15 @@
     var initials = nameParts.Length >= 2
         ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
         : (userName.Length >= 2 ? userName[..2].ToUpperInvariant() : "MD");
+    var htmlLang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@htmlLang">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MDMS</title>
+    <title>@ViewData["Title"] - @L["MDMS"]</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -29,83 +32,83 @@
             <div class="brand">
                 <div class="brand-icon">M</div>
                 <div>
-                    <h4>MDMS</h4>
-                    <small>Management System</small>
+                    <h4>@L["MDMS"]</h4>
+                    <small>@L["Management System"]</small>
                 </div>
             </div>
 
             <div class="sidebar-section">
-                <span class="section-label">MAIN MENU</span>
+                <span class="section-label">@L["MAIN MENU"]</span>
 
                 <a asp-controller="Home" asp-action="Index" class="nav-link">
-                    <span>▦</span> Dashboard
+                    <span>▦</span> @L["Dashboard"]
                 </a>
 
                 <a asp-controller="Meters" asp-action="Index" class="nav-link">
-                    <span>◉</span> Meters
+                    <span>◉</span> @L["Meters"]
                 </a>
 
                 @if (isAdmin)
                 {
                     <a asp-controller="MeterCommands" asp-action="Index" class="nav-link">
-                        <span>⚡</span> Bulk Commands
+                        <span>⚡</span> @L["Bulk Commands"]
                     </a>
                 }
 
                 <a asp-controller="MeterReadings" asp-action="Index" class="nav-link">
-                    <span>⌁</span> Meter Readings
+                    <span>⌁</span> @L["Meter Readings"]
                 </a>
 
                 <a asp-controller="Bills" asp-action="Index" class="nav-link">
-                    <span>▤</span> Bills
+                    <span>▤</span> @L["Bills"]
                 </a>
 
                 <a asp-controller="Alerts" asp-action="Index" class="nav-link">
-                    <span>⚑</span> Alerts
+                    <span>⚑</span> @L["Alerts"]
                 </a>
 
                 <a asp-controller="Notifications" asp-action="Index" class="nav-link">
-                    <span>♧</span> Notifications
+                    <span>♧</span> @L["Notifications"]
                 </a>
 
                 <a asp-controller="Reports" asp-action="Index" class="nav-link">
-                    <span>▥</span> Reports &amp; Analytics
+                    <span>▥</span> @L["Reports & Analytics"]
                 </a>
 
                 <a asp-controller="Map" asp-action="Index" class="nav-link">
-                    <span>⌖</span> Enterprise Map
+                    <span>⌖</span> @L["Enterprise Map"]
                 </a>
             </div>
 
             <div class="sidebar-section">
-                <span class="section-label">ADMINISTRATION</span>
+                <span class="section-label">@L["ADMINISTRATION"]</span>
 
                 <a asp-controller="Zones" asp-action="Index" class="nav-link">
-                    <span>⌖</span> Zones
+                    <span>⌖</span> @L["Zones"]
                 </a>
 
                 @if (isAdmin)
                 {
                     <a asp-controller="Users" asp-action="Index" class="nav-link">
-                        <span>♙</span> Users
+                        <span>♙</span> @L["Users"]
                     </a>
 
                     <a asp-controller="ZoneSettings" asp-action="Index" class="nav-link">
-                        <span>⚙</span> Zone Settings
+                        <span>⚙</span> @L["Zone Settings"]
                     </a>
                 }
 
                 @if (isEnterpriseAdmin)
                 {
                     <a asp-controller="Settings" asp-action="Index" class="nav-link">
-                        <span>⚙</span> Enterprise Settings
+                        <span>⚙</span> @L["Enterprise Settings"]
                     </a>
                 }
 
                 @if (isAdmin)
                 {
                     <a asp-controller="AuditLogs" asp-action="Index" class="nav-link">
-                        <span>▤</span> Audit Logs
+                        <span>▤</span> @L["Audit Logs"]
                     </a>
                 }
             </div>
@@ -121,22 +124,23 @@
 
         <div class="main-area">
             <header class="topbar">
-                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="@L["Toggle navigation"]">
                     ☰
                 </button>
 
                 <div>
                     <h5>@ViewData["Title"]</h5>
-                    <small>Meter Data Management System</small>
+                    <small>@L["Meter Data Management System"]</small>
                 </div>
 
                 <div class="topbar-right">
+                    <partial name="_LanguageSwitcher" />
                     <span class="environment-label">@userRole</span>
                     <div class="topbar-avatar">@initials</div>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline ms-2">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Logout</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">@L["Logout"]</button>
                         </form>
                     }
                 </div>
@@ -147,8 +151,8 @@
             </main>
 
             <footer class="footer">
-                MDMS &copy; @DateTime.Now.Year
-                <span>Meter Data Management System</span>
+                @L["MDMS"] &copy; @DateTime.Now.Year
+                <span>@L["Meter Data Management System"]</span>
             </footer>
         </div>
     </div>

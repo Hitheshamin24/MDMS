@@ -1,13 +1,25 @@
+using System.Globalization;
 using MDMS.Web.Filters;
+using MDMS.Web.Localization;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddSingleton<IStringLocalizerFactory, DictionaryStringLocalizerFactory>();
+builder.Services.AddLocalization();
+
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add<ApiUnauthorizedExceptionFilter>();
+})
+.AddDataAnnotationsLocalization(options =>
+{
+    options.DataAnnotationLocalizerProvider = (type, factory) =>
+        factory.Create(typeof(SharedResource));
 });
 builder.Services.AddHttpContextAccessor();
 
@@ -61,7 +73,21 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("hi") };
+var localizationOptions = new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture("en"),
+    SupportedCultures = supportedCultures,
+    SupportedUICultures = supportedCultures,
+    RequestCultureProviders =
+    [
+        new QueryStringRequestCultureProvider(),
+        new CookieRequestCultureProvider()
+    ]
+};
+
 app.UseHttpsRedirection();
+app.UseRequestLocalization(localizationOptions);
 app.UseRouting();
 
 app.UseAuthentication();

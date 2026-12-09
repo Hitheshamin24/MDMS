@@ -1,20 +1,20 @@
 @model List<MDMS.Web.Models.DTOs.ZoneSettingDto>
 
 @{
-    ViewData["Title"] = "Zone Settings";
+    ViewData["Title"] = L["Zone Settings"];
 }
 
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-1">Zone Settings</h2>
+            <h2 class="fw-bold mb-1">@L["Zone Settings"]</h2>
             <p class="text-muted mb-0">
-                View consumption thresholds and notification configurations.
+                @L["View consumption thresholds and notification configurations."]
             </p>
         </div>
 
         <span class="badge bg-primary fs-6">
-            Total Zones: @Model.Count
+            @L["Total Zones: {0}", Model.Count]
         </span>
     </div>
 
@@ -33,24 +33,24 @@
                                         @setting.ZoneName
                                     </h5>
                                     <small class="text-muted">
-                                        Zone ID: @setting.ZoneId
+                                        @L["Zone ID: {0}", setting.ZoneId]
                                     </small>
                                 </div>
 
                                 <span class="badge bg-primary">
-                                    Configuration
+                                    @L["Configuration"]
                                 </span>
                             </div>
 
                             <h6 class="fw-semibold mb-3">
-                                Consumption Thresholds
+                                @L["Consumption Thresholds"]
                             </h6>
 
                             <div class="row g-3 mb-4">
                                 <div class="col-6">
                                     <div class="bg-light rounded p-3">
                                         <small class="text-muted">
-                                            High Threshold
+                                            @L["High Threshold"]
                                         </small>
                                         <h4 class="fw-bold text-danger mb-0">
                                             @setting.HighConsumptionThreshold
@@ -61,7 +61,7 @@
                                 <div class="col-6">
                                     <div class="bg-light rounded p-3">
                                         <small class="text-muted">
-                                            Low Threshold
+                                            @L["Low Threshold"]
                                         </small>
                                         <h4 class="fw-bold text-success mb-0">
                                             @setting.LowConsumptionThreshold
@@ -71,54 +71,54 @@
                             </div>
 
                             <h6 class="fw-semibold mb-3">
-                                Monitoring Configuration
+                                @L["Monitoring Configuration"]
                             </h6>
 
                             <div class="d-flex justify-content-between mb-3">
                                 <span class="text-muted">
-                                    Abnormal Reading Frequency
+                                    @L["Abnormal Reading Frequency"]
                                 </span>
                                 <strong>
-                                    @setting.AbnormalReadingFrequencyMinutes min
+                                    @L["{0} min", setting.AbnormalReadingFrequencyMinutes]
                                 </strong>
                             </div>
 
                             <div class="d-flex justify-content-between mb-4">
                                 <span class="text-muted">
-                                    Inactive Meter Duration
+                                    @L["Inactive Meter Duration"]
                                 </span>
                                 <strong>
-                                    @setting.InactiveMeterDurationDays days
+                                    @L["{0} days", setting.InactiveMeterDurationDays]
                                 </strong>
                             </div>
 
                             <h6 class="fw-semibold mb-3">
-                                Notification Preferences
+                                @L["Notification Preferences"]
                             </h6>
 
                             <div class="d-flex justify-content-between mb-2">
-                                <span>Email Notifications</span>
+                                <span>@L["Email Notifications"]</span>
 
                                 @if (setting.EmailNotificationsEnabled)
                                 {
-                                    <span class="badge bg-success">Enabled</span>
+                                    <span class="badge bg-success">@L["Enabled"]</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary">Disabled</span>
+                                    <span class="badge bg-secondary">@L["Disabled"]</span>
                                 }
                             </div>
 
                             <div class="d-flex justify-content-between">
-                                <span>SMS Notifications</span>
+                                <span>@L["SMS Notifications"]</span>
 
                                 @if (setting.SmsNotificationsEnabled)
                                 {
-                                    <span class="badge bg-success">Enabled</span>
+                                    <span class="badge bg-success">@L["Enabled"]</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary">Disabled</span>
+                                    <span class="badge bg-secondary">@L["Disabled"]</span>
                                 }
                             </div>
 
@@ -132,7 +132,7 @@
             <div class="col-12">
                 <div class="card border-0 shadow-sm">
                     <div class="card-body text-center text-muted py-5">
-                        No zone settings found.
+                        @L["No zone settings found."]
                     </div>
                 </div>
             </div>

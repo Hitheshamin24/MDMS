@@ -1,15 +1,15 @@
 @using System.Text.Json
 @model MDMS.Web.Models.ViewModels.ReportsDashboardViewModel
 @{
-    ViewData["Title"] = "Reports & Analytics";
+    ViewData["Title"] = L["Reports & Analytics"];
     var isEnterpriseAdmin = User.IsInRole("EnterpriseAdmin");
     var isAdmin = isEnterpriseAdmin || User.IsInRole("ZoneAdmin");
 }
 
 <div class="container-fluid py-4">
     <div class="mb-4">
-        <h2 class="fw-bold">Reports &amp; Analytics</h2>
-        <p class="text-muted mb-0">Consumption trends, enterprise comparison, audit summaries, and CSV exports.</p>
+        <h2 class="fw-bold">@L["Reports & Analytics"]</h2>
+        <p class="text-muted mb-0">@L["Consumption trends, enterprise comparison, audit summaries, and CSV exports."]</p>
     </div>
 
     <!-- Filters -->
@@ -19,7 +19,7 @@
                 @if (isAdmin)
                 {
                     <div class="col-md-3">
-                        <label class="form-label">Zone</label>
+                        <label class="form-label">@L["Zone"]</label>
                         <select name="zoneId" class="form-select">
                             @foreach (var zone in Model.Zones)
                             {
@@ -30,7 +30,7 @@
                 }
 
                 <div class="col-md-3">
-                    <label class="form-label">Meter</label>
+                    <label class="form-label">@L["Meter"]</label>
                     <select name="meterId" class="form-select">
                         @foreach (var meter in Model.Meters)
                         {
@@ -40,28 +40,28 @@
                 </div>
 
                 <div class="col-md-2">
-                    <label class="form-label">Granularity</label>
+                    <label class="form-label">@L["Granularity"]</label>
                     <select name="granularity" class="form-select">
                         @foreach (var g in new[] { "Day", "Week", "Month", "Year" })
                         {
-                            <option value="@g" selected="@(Model.Granularity == g)">@g</option>
+                            <option value="@g" selected="@(Model.Granularity == g)">@L[g]</option>
                         }
                     </select>
                 </div>
 
                 <div class="col-md-2">
-                    <label class="form-label">Start Date</label>
+                    <label class="form-label">@L["Start Date"]</label>
                     <input type="date" name="startDate" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" class="form-control" />
                 </div>
 
                 <div class="col-md-2">
-                    <label class="form-label">End Date</label>
+                    <label class="form-label">@L["End Date"]</label>
                     <input type="date" name="endDate" value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" class="form-control" />
                 </div>
 
                 <div class="col-12 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Apply Filters</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+                    <button type="submit" class="btn btn-primary">@L["Apply Filters"]</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">@L["Reset"]</a>
                 </div>
             </div>
         </div>
@@ -71,35 +71,35 @@
     {
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 fw-bold">Enterprise Zone Comparison</h5>
+                <h5 class="mb-0 fw-bold">@L["Enterprise Zone Comparison"]</h5>
                 <a asp-action="ExportEnterpriseCsv"
                    asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
                    asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
-                   class="btn btn-sm btn-outline-success">Export CSV</a>
+                   class="btn btn-sm btn-outline-success">@L["Export CSV"]</a>
             </div>
             <div class="card-body">
                 <div class="row g-3 mb-4">
                     <div class="col-md-3">
                         <div class="p-3 bg-light rounded">
-                            <small class="text-muted">Total Consumption</small>
+                            <small class="text-muted">@L["Total Consumption"]</small>
                             <h4 class="fw-bold mb-0">@Model.EnterpriseComparison.TotalConsumption.ToString("N2") kWh</h4>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="p-3 bg-light rounded">
-                            <small class="text-muted">Total Billed</small>
+                            <small class="text-muted">@L["Total Billed"]</small>
                             <h4 class="fw-bold mb-0">₹@Model.EnterpriseComparison.TotalBilledAmount.ToString("N2")</h4>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="p-3 bg-light rounded">
-                            <small class="text-muted">Paid</small>
+                            <small class="text-muted">@L["Paid"]</small>
                             <h4 class="fw-bold text-success mb-0">₹@Model.EnterpriseComparison.TotalPaidAmount.ToString("N2")</h4>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="p-3 bg-light rounded">
-                            <small class="text-muted">Outstanding</small>
+                            <small class="text-muted">@L["Outstanding"]</small>
                             <h4 class="fw-bold text-warning mb-0">₹@Model.EnterpriseComparison.TotalOutstandingAmount.ToString("N2")</h4>
                         </div>
                     </div>
@@ -111,14 +111,14 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Zone</th>
-                                <th>Location</th>
-                                <th>Active Meters</th>
-                                <th>Consumption (kWh)</th>
-                                <th>Total Billed</th>
-                                <th>Paid</th>
-                                <th>Outstanding</th>
-                                <th>Alerts</th>
+                                <th>@L["Zone"]</th>
+                                <th>@L["Location"]</th>
+                                <th>@L["Active Meters"]</th>
+                                <th>@L["Consumption (kWh)"]</th>
+                                <th>@L["Total Billed"]</th>
+                                <th>@L["Paid"]</th>
+                                <th>@L["Outstanding"]</th>
+                                <th>@L["Alerts"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -147,11 +147,11 @@
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="mb-0 fw-bold">Zone Consumption — @Model.ZoneReport.ZoneName (@Model.Granularity)</h5>
+                    <h5 class="mb-0 fw-bold">@L["Zone Consumption — {0} ({1})", Model.ZoneReport.ZoneName, L[Model.Granularity].Value]</h5>
                     <small class="text-muted">
-                        Total: @Model.ZoneReport.TotalConsumption.ToString("N2") kWh |
-                        Cost: ₹@Model.ZoneReport.TotalCost.ToString("N2") |
-                        Active Meters: @Model.ZoneReport.ActiveMeterCount
+                        @L["Total:"] @Model.ZoneReport.TotalConsumption.ToString("N2") kWh |
+                        @L["Cost:"] ₹@Model.ZoneReport.TotalCost.ToString("N2") |
+                        @L["Active Meters"]: @Model.ZoneReport.ActiveMeterCount
                     </small>
                 </div>
                 <a asp-action="ExportZoneCsv"
@@ -159,7 +159,7 @@
                    asp-route-granularity="@Model.Granularity"
                    asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
                    asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
-                   class="btn btn-sm btn-outline-success">Export CSV</a>
+                   class="btn btn-sm btn-outline-success">@L["Export CSV"]</a>
             </div>
             <div class="card-body">
                 <canvas id="zoneConsumptionChart" height="90"></canvas>
@@ -172,12 +172,12 @@
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="mb-0 fw-bold">Meter Consumption — @Model.MeterReport.MeterNumber (@Model.Granularity)</h5>
+                    <h5 class="mb-0 fw-bold">@L["Meter Consumption — {0} ({1})", Model.MeterReport.MeterNumber, L[Model.Granularity].Value]</h5>
                     <small class="text-muted">
-                        Customer: @Model.MeterReport.CustomerName |
-                        Total: @Model.MeterReport.TotalConsumption.ToString("N2") kWh |
-                        Total Billed: ₹@Model.MeterReport.TotalBilledAmount.ToString("N2") |
-                        Latest Reading: @(Model.MeterReport.LatestReadingValue?.ToString("N2") ?? "-")
+                        @L["Customer"]: @Model.MeterReport.CustomerName |
+                        @L["Total:"] @Model.MeterReport.TotalConsumption.ToString("N2") kWh |
+                        @L["Total Billed"]: ₹@Model.MeterReport.TotalBilledAmount.ToString("N2") |
+                        @L["Latest Reading:"] @(Model.MeterReport.LatestReadingValue?.ToString("N2") ?? "-")
                     </small>
                 </div>
                 <a asp-action="ExportMeterCsv"
@@ -185,7 +185,7 @@
                    asp-route-granularity="@Model.Granularity"
                    asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
                    asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
-                   class="btn btn-sm btn-outline-success">Export CSV</a>
+                   class="btn btn-sm btn-outline-success">@L["Export CSV"]</a>
             </div>
             <div class="card-body">
                 <canvas id="meterConsumptionChart" height="90"></canvas>
@@ -198,23 +198,23 @@
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="mb-0 fw-bold">Audit Activity Summary</h5>
+                    <h5 class="mb-0 fw-bold">@L["Audit Activity Summary"]</h5>
                     <small class="text-muted">
-                        Total: @Model.AuditSummary.TotalEvents |
-                        Success: @Model.AuditSummary.SuccessCount |
-                        Failed: @Model.AuditSummary.FailedCount
+                        @L["Total:"] @Model.AuditSummary.TotalEvents |
+                        @L["Success:"] @Model.AuditSummary.SuccessCount |
+                        @L["Failed:"] @Model.AuditSummary.FailedCount
                     </small>
                 </div>
                 <a asp-action="ExportAuditCsv"
                    asp-route-zoneId="@(isEnterpriseAdmin ? Model.SelectedZoneId : null)"
                    asp-route-startDate="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
                    asp-route-endDate="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
-                   class="btn btn-sm btn-outline-success">Export CSV</a>
+                   class="btn btn-sm btn-outline-success">@L["Export CSV"]</a>
             </div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <h6 class="fw-semibold">By Action</h6>
+                        <h6 class="fw-semibold">@L["By Action"]</h6>
                         <ul class="list-group list-group-flush">
                             @foreach (var item in Model.AuditSummary.ByAction)
                             {
@@ -226,7 +226,7 @@
                         </ul>
                     </div>
                     <div class="col-md-6">
-                        <h6 class="fw-semibold">By Resource</h6>
+                        <h6 class="fw-semibold">@L["By Resource"]</h6>
                         <ul class="list-group list-group-flush">
                             @foreach (var item in Model.AuditSummary.ByResource)
                             {
@@ -252,6 +252,13 @@
             const enterpriseData = @Html.Raw(JsonSerializer.Serialize(Model.EnterpriseComparison?.Zones ?? new()));
             const zoneSeries = @Html.Raw(JsonSerializer.Serialize(Model.ZoneReport?.Series ?? new()));
             const meterSeries = @Html.Raw(JsonSerializer.Serialize(Model.MeterReport?.Series ?? new()));
+            const chartLabels = @Html.Raw(JsonSerializer.Serialize(new
+            {
+                consumption = L["Consumption (kWh)"].Value,
+                totalBilled = L["Total Billed (INR)"].Value,
+                zoneConsumption = L["Zone Consumption (kWh)"].Value,
+                meterConsumption = L["Meter Consumption (kWh)"].Value
+            }));
 
             const enterpriseCtx = document.getElementById("enterpriseComparisonChart");
             if (enterpriseCtx && enterpriseData.length > 0) {
@@ -261,12 +268,12 @@
                         labels: enterpriseData.map(z => z.ZoneName),
                         datasets: [
                             {
-                                label: "Consumption (kWh)",
+                                label: chartLabels.consumption,
                                 data: enterpriseData.map(z => z.TotalConsumption),
                                 backgroundColor: "rgba(37, 99, 235, 0.75)"
                             },
                             {
-                                label: "Total Billed (INR)",
+                                label: chartLabels.totalBilled,
                                 data: enterpriseData.map(z => z.TotalBilledAmount),
                                 backgroundColor: "rgba(16, 185, 129, 0.75)"
                             }
@@ -282,7 +289,7 @@
                     data: {
                         labels: zoneSeries.map(p => p.PeriodLabel),
                         datasets: [{
-                            label: "Zone Consumption (kWh)",
+                            label: chartLabels.zoneConsumption,
                             data: zoneSeries.map(p => p.TotalConsumption),
                             borderColor: "#2563eb",
                             backgroundColor: "rgba(37, 99, 235, 0.15)",
@@ -300,7 +307,7 @@
                     data: {
                         labels: meterSeries.map(p => p.PeriodLabel),
                         datasets: [{
-                            label: "Meter Consumption (kWh)",
+                            label: chartLabels.meterConsumption,
                             data: meterSeries.map(p => p.TotalConsumption),
                             backgroundColor: "rgba(14, 165, 233, 0.8)"
                         }]

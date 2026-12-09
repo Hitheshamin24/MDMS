@@ -1,26 +1,25 @@
 @model MDMS.Web.Models.ViewModels.NotificationsViewModel
 
 @{
-    ViewData["Title"] = "Notifications";
+    ViewData["Title"] = L["Notifications"];
     var totalCount = Model.Notifications.Count;
     var myUnread = Model.UnreadCount;
-    var readCount = Model.Notifications.Count(n => n.IsRead);
 }
 
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-1">Notifications</h2>
+            <h2 class="fw-bold mb-1">@L["Notifications"]</h2>
             <p class="text-muted mb-0">
-                View system updates and manage email/SMS preferences.
+                @L["View system updates and manage email/SMS preferences."]
             </p>
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-danger fs-6">Unread: @myUnread</span>
+            <span class="badge bg-danger fs-6">@L["Unread: {0}", myUnread]</span>
             <form asp-action="MarkAllAsRead" method="post" class="d-inline">
                 <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(myUnread == 0)">
-                    Mark All as Read
+                    @L["Mark All as Read"]
                 </button>
             </form>
         </div>
@@ -39,7 +38,7 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Total Visible</p>
+                    <p class="text-muted mb-1">@L["Total Visible"]</p>
                     <h3 class="fw-bold mb-0">@totalCount</h3>
                 </div>
             </div>
@@ -48,7 +47,7 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Your Unread</p>
+                    <p class="text-muted mb-1">@L["Your Unread"]</p>
                     <h3 class="fw-bold text-danger mb-0">@myUnread</h3>
                 </div>
             </div>
@@ -57,17 +56,17 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Delivery Preferences</p>
+                    <p class="text-muted mb-1">@L["Delivery Preferences"]</p>
                     <form asp-action="UpdatePreferences" method="post" class="d-flex align-items-center gap-3 flex-wrap">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="emailEnabled" name="emailEnabled" value="true" checked="@Model.Preferences.EmailEnabled" />
-                            <label class="form-check-label" for="emailEnabled">Email</label>
+                            <label class="form-check-label" for="emailEnabled">@L["Email"]</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="smsEnabled" name="smsEnabled" value="true" checked="@Model.Preferences.SmsEnabled" />
-                            <label class="form-check-label" for="smsEnabled">SMS (Simulated)</label>
+                            <label class="form-check-label" for="smsEnabled">@L["SMS (Simulated)"]</label>
                         </div>
-                        <button type="submit" class="btn btn-sm btn-primary ms-auto">Save</button>
+                        <button type="submit" class="btn btn-sm btn-primary ms-auto">@L["Save"]</button>
                     </form>
                 </div>
             </div>
@@ -80,11 +79,11 @@
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th>Title</th>
-                            <th>Message</th>
-                            <th>Type</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th>@L["Title"]</th>
+                            <th>@L["Message"]</th>
+                            <th>@L["Type"]</th>
+                            <th>@L["Status"]</th>
+                            <th>@L["Action"]</th>
                         </tr>
                     </thead>
 
@@ -102,11 +101,11 @@
                                     <td>
                                         @if (notification.IsRead)
                                         {
-                                            <span class="badge bg-success">Read</span>
+                                            <span class="badge bg-success">@L["Read"]</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-warning text-dark">Unread</span>
+                                            <span class="badge bg-warning text-dark">@L["Unread"]</span>
                                         }
                                     </td>
                                     <td>
@@ -114,7 +113,7 @@
                                         {
                                             <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post" class="d-inline">
                                                 <button type="submit" class="btn btn-sm btn-outline-success">
-                                                    Mark as Read
+                                                    @L["Mark as Read"]
                                                 </button>
                                             </form>
                                         }
@@ -130,7 +129,7 @@
                         {
                             <tr>
                                 <td colspan="5" class="text-center text-muted py-4">
-                                    No notifications found.
+                                    @L["No notifications found."]
                                 </td>
                             </tr>
                         }

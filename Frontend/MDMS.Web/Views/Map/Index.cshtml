@@ -1,7 +1,7 @@
 @using System.Text.Json
 @model MDMS.Web.Models.ViewModels.EnterpriseMapViewModel
 @{
-    ViewData["Title"] = "Enterprise Map";
+    ViewData["Title"] = L["Enterprise Map"];
     var isAdmin = User.IsInRole("EnterpriseAdmin") || User.IsInRole("ZoneAdmin");
 }
 
@@ -10,12 +10,12 @@
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-1">Enterprise Map</h2>
-            <p class="text-muted mb-0">Interactive zone and meter map scoped to your permissions.</p>
+            <h2 class="fw-bold mb-1">@L["Enterprise Map"]</h2>
+            <p class="text-muted mb-0">@L["Interactive zone and meter map scoped to your permissions."]</p>
         </div>
         <div class="d-flex gap-2">
-            <span class="badge bg-primary">Zones: @Model.Zones.Count</span>
-            <span class="badge bg-success">Meters: @Model.Meters.Count</span>
+            <span class="badge bg-primary">@L["Zones: {0}", Model.Zones.Count]</span>
+            <span class="badge bg-success">@L["Meters: {0}", Model.Meters.Count]</span>
         </div>
     </div>
 
@@ -27,22 +27,22 @@
 
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-bold">Visible Zones</h5>
+            <h5 class="mb-0 fw-bold">@L["Visible Zones"]</h5>
         </div>
         <div class="card-body p-0 table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Zone</th>
-                        <th>Location</th>
-                        <th>Pincode</th>
+                        <th>@L["Zone"]</th>
+                        <th>@L["Location"]</th>
+                        <th>@L["Pincode"]</th>
                         @if (isAdmin)
                         {
-                            <th>Assigned Admin</th>
+                            <th>@L["Assigned Admin"]</th>
                         }
-                        <th>Active Meters</th>
-                        <th>Open Alerts</th>
-                        <th>Status</th>
+                        <th>@L["Active Meters"]</th>
+                        <th>@L["Open Alerts"]</th>
+                        <th>@L["Status"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,7 +60,7 @@
                             <td>@zone.OpenAlerts</td>
                             <td>
                                 <span class="badge @(zone.IsActive ? "bg-success" : "bg-secondary")">
-                                    @(zone.IsActive ? "Active" : "Inactive")
+                                    @(zone.IsActive ? L["Active"] : L["Inactive"])
                                 </span>
                             </td>
                         </tr>
@@ -68,7 +68,7 @@
                     @if (!Model.Zones.Any())
                     {
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">No zones available.</td>
+                            <td colspan="7" class="text-center text-muted py-4">@L["No zones available."]</td>
                         </tr>
                     }
                 </tbody>
@@ -85,6 +85,15 @@
 
             const zones = @Html.Raw(JsonSerializer.Serialize(Model.Zones));
             const meters = @Html.Raw(JsonSerializer.Serialize(Model.Meters));
+            const labels = @Html.Raw(JsonSerializer.Serialize(new
+            {
+                admin = L["Admin"].Value,
+                activeMeters = L["Active Meters"].Value,
+                openAlerts = L["Open Alerts"].Value,
+                customer = L["Customer"].Value,
+                zone = L["Zone"].Value,
+                tariff = L["Tariff"].Value
+            }));
 
             const escapeHtml = (str) => String(str ?? "")
                 .replace(/&/g, "&amp;")
@@ -103,7 +112,7 @@
             zones.forEach(z => {
                 bounds.push([z.Latitude, z.Longitude]);
                 const adminLine = z.AssignedAdminName
-                    ? `<br/>Admin: ${escapeHtml(z.AssignedAdminName)}`
+                    ? `<br/>${escapeHtml(labels.admin)}: ${escapeHtml(z.AssignedAdminName)}`
                     : "";
 
                 L.circle([z.Latitude, z.Longitude], {
@@ -119,14 +128,14 @@
                         `<strong>${escapeHtml(z.Name)}</strong><br/>` +
                         `${escapeHtml(z.Location)} (${escapeHtml(z.Pincode)})` +
                         adminLine +
-                        `<br/>Active Meters: ${z.ActiveMeters} | Open Alerts: ${z.OpenAlerts}`
+                        `<br/>${escapeHtml(labels.activeMeters)}: ${z.ActiveMeters} | ${escapeHtml(labels.openAlerts)}: ${z.OpenAlerts}`
                     );
             });
 
             meters.forEach(m => {
                 bounds.push([m.Latitude, m.Longitude]);
                 const customerLine = m.CustomerName
-                    ? `<br/>Customer: ${escapeHtml(m.CustomerName)}`
+                    ? `<br/>${escapeHtml(labels.customer)}: ${escapeHtml(m.CustomerName)}`
                     : "";
 
                 L.circleMarker([m.Latitude, m.Longitude], {
@@ -137,8 +146,8 @@
                 }).addTo(map)
                   .bindPopup(
                       `<strong>${escapeHtml(m.MeterNumber)}</strong><br/>` +
-                      `Zone: ${escapeHtml(m.ZoneName)}<br/>` +
-                      `Tariff: ${escapeHtml(m.TariffCategory)}` +
+                      `${escapeHtml(labels.zone)}: ${escapeHtml(m.ZoneName)}<br/>` +
+                      `${escapeHtml(labels.tariff)}: ${escapeHtml(m.TariffCategory)}` +
                       customerLine
                   );
             });

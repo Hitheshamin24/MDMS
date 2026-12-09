@@ -1,23 +1,24 @@
+@using System.Text.Json
 @model MDMS.Web.Models.ViewModels.BulkMeterCommandsViewModel
 
 @{
-    ViewData["Title"] = "Bulk Meter Commands";
+    ViewData["Title"] = L["Bulk Meter Commands"];
 
     string CommandTypeLabel(int type) => type switch
     {
-        1 => "Ping Meter",
-        2 => "Request Latest Reading",
-        _ => $"Unknown ({type})"
+        1 => L["Ping Meter"].Value,
+        2 => L["Request Latest Reading"].Value,
+        _ => L["Unknown ({0})", type].Value
     };
 
     string CommandStatusLabel(int status) => status switch
     {
-        1 => "Pending",
-        2 => "Queued",
-        3 => "Processing",
-        4 => "Succeeded",
-        5 => "Failed",
-        _ => "Unknown"
+        1 => L["Pending"].Value,
+        2 => L["Queued"].Value,
+        3 => L["Processing"].Value,
+        4 => L["Succeeded"].Value,
+        5 => L["Failed"].Value,
+        _ => L["Unknown"].Value
     };
 
     string CommandStatusBadge(int status) => status switch
@@ -39,13 +40,17 @@
         "Queued" => "bg-info text-dark",
         _ => "bg-secondary"
     };
+
+    string OverallStatusLabel(string status) => string.IsNullOrWhiteSpace(status)
+        ? L["Unknown"].Value
+        : L[status].Value;
 }
 
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-1">Bulk Meter Commands</h2>
-            <p class="text-muted mb-0">Dispatch Ping or Latest Reading commands asynchronously via RabbitMQ.</p>
+            <h2 class="fw-bold mb-1">@L["Bulk Meter Commands"]</h2>
+            <p class="text-muted mb-0">@L["Dispatch Ping or Latest Reading commands asynchronously via RabbitMQ."]</p>
         </div>
     </div>
 
@@ -53,14 +58,14 @@
     {
         <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
             @statusMsg
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@L["Close"]"></button>
         </div>
     }
     @if (TempData["ErrorMessage"] is string errMsg)
     {
         <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
             @errMsg
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@L["Close"]"></button>
         </div>
     }
 
@@ -69,34 +74,34 @@
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold">Create Bulk Command</h5>
+                    <h5 class="mb-0 fw-bold">@L["Create Bulk Command"]</h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="Create" method="post" id="bulkCommandForm">
                         @Html.AntiForgeryToken()
 
                         <div class="mb-3">
-                            <label for="commandType" class="form-label fw-semibold">Command Type</label>
+                            <label for="commandType" class="form-label fw-semibold">@L["Command Type"]</label>
                             <select class="form-select" id="commandType" name="commandType" required>
-                                <option value="1">Ping Meter</option>
-                                <option value="2">Request Latest Reading</option>
+                                <option value="1">@L["Ping Meter"]</option>
+                                <option value="2">@L["Request Latest Reading"]</option>
                             </select>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-semibold mb-0">
-                                Select Meters (@Model.AvailableMeters.Count available)
+                                @L["Select Meters ({0} available)", Model.AvailableMeters.Count]
                             </label>
                             <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-outline-secondary" id="selectAllActiveBtn">Select Active</button>
-                                <button type="button" class="btn btn-outline-secondary" id="clearMetersBtn">Clear</button>
+                                <button type="button" class="btn btn-outline-secondary" id="selectAllActiveBtn">@L["Select Active"]</button>
+                                <button type="button" class="btn btn-outline-secondary" id="clearMetersBtn">@L["Clear"]</button>
                             </div>
                         </div>
 
                         <div class="border rounded p-2 mb-3" style="max-height: 300px; overflow-y: auto;">
                             @if (!Model.AvailableMeters.Any())
                             {
-                                <p class="text-muted small mb-0 p-2">No meters available in your scope.</p>
+                                <p class="text-muted small mb-0 p-2">@L["No meters available in your scope."]</p>
                             }
                             else
                             {
@@ -116,7 +121,7 @@
                                                 <span class="text-muted">(@meter.ZoneName)</span>
                                             </span>
                                             <span class="badge @(isActive ? "bg-success" : "bg-secondary")">
-                                                @(isActive ? "Active" : "Inactive")
+                                                @(isActive ? L["Active"] : L["Inactive"])
                                             </span>
                                         </label>
                                     </div>
@@ -126,7 +131,7 @@
 
                         <button type="submit" class="btn btn-primary w-100" id="submitCommandBtn" disabled="@(!Model.AvailableMeters.Any())">
                             <span class="spinner-border spinner-border-sm d-none me-1" id="submitSpinner" role="status" aria-hidden="true"></span>
-                            Send Bulk Command
+                            @L["Send Bulk Command"]
                         </button>
                     </form>
                 </div>
@@ -137,18 +142,18 @@
         <div class="col-lg-7">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0 fw-bold">Recent Bulk Requests</h5>
-                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Refresh List</a>
+                    <h5 class="mb-0 fw-bold">@L["Recent Bulk Requests"]</h5>
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">@L["Refresh List"]</a>
                 </div>
                 <div class="card-body p-0 table-responsive" style="max-height: 440px; overflow-y: auto;">
                     <table class="table table-hover align-middle mb-0 small">
                         <thead class="table-light">
                             <tr>
-                                <th>Command</th>
-                                <th>Meters</th>
-                                <th>Succeeded / Failed</th>
-                                <th>Status</th>
-                                <th>Created (UTC)</th>
+                                <th>@L["Command"]</th>
+                                <th>@L["Meters"]</th>
+                                <th>@L["Succeeded / Failed"]</th>
+                                <th>@L["Status"]</th>
+                                <th>@L["Created (UTC)"]</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -156,7 +161,7 @@
                             @if (!Model.RecentRequests.Any())
                             {
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">No bulk command requests submitted yet.</td>
+                                    <td colspan="6" class="text-center text-muted py-4">@L["No bulk command requests submitted yet."]</td>
                                 </tr>
                             }
                             else
@@ -172,12 +177,12 @@
                                             <span class="text-danger fw-semibold">@req.FailedCount</span>
                                         </td>
                                         <td>
-                                            <span class="badge @OverallStatusBadge(req.OverallStatus)">@req.OverallStatus</span>
+                                            <span class="badge @OverallStatusBadge(req.OverallStatus)">@OverallStatusLabel(req.OverallStatus)</span>
                                         </td>
                                         <td>@req.CreatedAt.ToString("dd MMM HH:mm:ss")</td>
                                         <td>
                                             <a asp-action="Index" asp-route-requestId="@req.RequestId" class="btn btn-sm btn-outline-primary">
-                                                Inspect
+                                                @L["Inspect"]
                                             </a>
                                         </td>
                                     </tr>
@@ -202,17 +207,17 @@
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <h5 class="mb-0 fw-bold">
-                        Request Details: @CommandTypeLabel(selected.CommandType)
+                        @L["Request Details: {0}", CommandTypeLabel(selected.CommandType)]
                     </h5>
-                    <small class="text-muted">Request ID: @selected.RequestId</small>
+                    <small class="text-muted">@L["Request ID: {0}", selected.RequestId]</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge @OverallStatusBadge(selected.OverallStatus) fs-6" id="overallStatusBadge">
-                        @selected.OverallStatus
+                        @OverallStatusLabel(selected.OverallStatus)
                     </span>
                     <button type="button" class="btn btn-sm btn-outline-primary" id="refreshSelectedBtn">
                         <span class="spinner-border spinner-border-sm d-none me-1" id="refreshSpinner" role="status" aria-hidden="true"></span>
-                        Refresh Status
+                        @L["Refresh Status"]
                     </button>
                 </div>
             </div>
@@ -221,37 +226,37 @@
                 <div class="row g-3 mb-4 text-center">
                     <div class="col-6 col-md-2">
                         <div class="border rounded p-2">
-                            <div class="text-muted small">Total</div>
+                            <div class="text-muted small">@L["Total"]</div>
                             <div class="fs-5 fw-bold" id="countTotal">@selected.TotalMeters</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="border rounded p-2">
-                            <div class="text-muted small">Pending</div>
+                            <div class="text-muted small">@L["Pending"]</div>
                             <div class="fs-5 fw-bold text-secondary" id="countPending">@selected.PendingCount</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="border rounded p-2">
-                            <div class="text-muted small">Queued</div>
+                            <div class="text-muted small">@L["Queued"]</div>
                             <div class="fs-5 fw-bold text-info" id="countQueued">@selected.QueuedCount</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="border rounded p-2">
-                            <div class="text-muted small">Processing</div>
+                            <div class="text-muted small">@L["Processing"]</div>
                             <div class="fs-5 fw-bold text-warning" id="countProcessing">@selected.ProcessingCount</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="border rounded p-2">
-                            <div class="text-muted small">Succeeded</div>
+                            <div class="text-muted small">@L["Succeeded"]</div>
                             <div class="fs-5 fw-bold text-success" id="countSucceeded">@selected.SucceededCount</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="border rounded p-2">
-                            <div class="text-muted small">Failed</div>
+                            <div class="text-muted small">@L["Failed"]</div>
                             <div class="fs-5 fw-bold text-danger" id="countFailed">@selected.FailedCount</div>
                         </div>
                     </div>
@@ -261,12 +266,12 @@
                     <table class="table table-hover align-middle mb-0 small">
                         <thead class="table-light">
                             <tr>
-                                <th>Meter Number</th>
-                                <th>Command Type</th>
-                                <th>Status</th>
-                                <th>Retries</th>
-                                <th>Result</th>
-                                <th>Executed At (UTC)</th>
+                                <th>@L["Meter Number"]</th>
+                                <th>@L["Command Type"]</th>
+                                <th>@L["Status"]</th>
+                                <th>@L["Retries"]</th>
+                                <th>@L["Result"]</th>
+                                <th>@L["Executed At (UTC)"]</th>
                             </tr>
                         </thead>
                         <tbody id="commandsTableBody">
@@ -328,7 +333,14 @@
             if (!selectedCard) return;
 
             const requestId = selectedCard.dataset.requestId;
-            const statusLabels = { 1: 'Pending', 2: 'Queued', 3: 'Processing', 4: 'Succeeded', 5: 'Failed' };
+            const statusLabels = @Html.Raw(JsonSerializer.Serialize(new Dictionary<int, string>
+            {
+                [1] = L["Pending"].Value,
+                [2] = L["Queued"].Value,
+                [3] = L["Processing"].Value,
+                [4] = L["Succeeded"].Value,
+                [5] = L["Failed"].Value
+            }));
             const statusBadges = {
                 1: 'bg-secondary',
                 2: 'bg-info text-dark',
@@ -336,7 +348,22 @@
                 4: 'bg-success',
                 5: 'bg-danger'
             };
-            const commandLabels = { 1: 'Ping Meter', 2: 'Request Latest Reading' };
+            const commandLabels = @Html.Raw(JsonSerializer.Serialize(new Dictionary<int, string>
+            {
+                [1] = L["Ping Meter"].Value,
+                [2] = L["Request Latest Reading"].Value
+            }));
+            const overallLabels = @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
+            {
+                ["Completed"] = L["Completed"].Value,
+                ["Failed"] = L["Failed"].Value,
+                ["PartiallyCompleted"] = L["PartiallyCompleted"].Value,
+                ["Processing"] = L["Processing"].Value,
+                ["InProgress"] = L["InProgress"].Value,
+                ["Queued"] = L["Queued"].Value,
+                ["Pending"] = L["Pending"].Value
+            }));
+            const unknownLabel = @Html.Raw(JsonSerializer.Serialize(L["Unknown"].Value));
             const overallBadges = {
                 Completed: 'bg-success',
                 Failed: 'bg-danger',
@@ -370,7 +397,7 @@
                     document.getElementById('countFailed').textContent = req.failedCount;
 
                     const badge = document.getElementById('overallStatusBadge');
-                    badge.textContent = req.overallStatus;
+                    badge.textContent = overallLabels[req.overallStatus] || req.overallStatus;
                     badge.className = `badge ${overallBadges[req.overallStatus] || 'bg-secondary'} fs-6`;
 
                     const tbody = document.getElementById('commandsTableBody');
@@ -379,7 +406,7 @@
                         return `<tr>
                             <td class="fw-semibold">${escapeHtml(c.meterNumber)}</td>
                             <td>${escapeHtml(commandLabels[c.commandType] || String(c.commandType))}</td>
-                            <td><span class="badge ${statusBadges[c.status] || 'bg-secondary'}">${escapeHtml(statusLabels[c.status] || 'Unknown')}</span></td>
+                            <td><span class="badge ${statusBadges[c.status] || 'bg-secondary'}">${escapeHtml(statusLabels[c.status] || unknownLabel)}</span></td>
                             <td>${c.retryCount}</td>
                             <td>${escapeHtml(c.result || '-')}</td>
                             <td>${escapeHtml(executed)}</td>

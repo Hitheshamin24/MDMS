@@ -1,4 +1,4 @@
-# MDMS – Meter Data Management System
+/usage# MDMS – Meter Data Management System
 
 MDMS is a .NET 10 Clean Architecture application for managing electricity zones, customers, smart meters, readings, bulk meter commands, billing, mock payments, high-consumption alerts, and reporting.
 

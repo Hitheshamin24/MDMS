@@ -1,8 +1,10 @@
+using MDMS.Web.Localization;
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Models.ViewModels;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -10,10 +12,12 @@ namespace MDMS.Web.Controllers;
 public class AlertsController : Controller
 {
     private readonly IMdmsApiClient _apiClient;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public AlertsController(IMdmsApiClient apiClient)
+    public AlertsController(IMdmsApiClient apiClient, IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
+        _localizer = localizer;
     }
 
     public async Task<IActionResult> Index()
@@ -44,7 +48,7 @@ public class AlertsController : Controller
 
         if (!result.Succeeded || result.Data is null)
         {
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not evaluate meter consumption.";
+            TempData["ErrorMessage"] = result.ErrorMessage ?? _localizer["Could not evaluate meter consumption."].Value;
             return RedirectToAction(nameof(Index));
         }
 

@@ -4,11 +4,13 @@ namespace MDMS.Web.Models.Auth;
 
 public class LoginViewModel
 {
-    [Required]
-    [EmailAddress]
+    [Display(Name = "Email")]
+    [Required(ErrorMessage = "The {0} field is required.")]
+    [EmailAddress(ErrorMessage = "The {0} field is not a valid email address.")]
     public string Email { get; set; } = string.Empty;
 
-    [Required]
+    [Display(Name = "Password")]
+    [Required(ErrorMessage = "The {0} field is required.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 

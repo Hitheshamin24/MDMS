@@ -1,0 +1,34 @@
+@using System.Globalization
+@{
+    var currentLang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("hi", StringComparison.OrdinalIgnoreCase)
+        ? "hi"
+        : "en";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<form asp-controller="Language"
+      asp-action="SetLanguage"
+      method="post"
+      class="language-switcher"
+      aria-label="@L["Language"]">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <div class="btn-group btn-group-sm" role="group" aria-label="@L["Language"]">
+        @foreach (var lang in Translations.SupportedLanguages)
+        {
+            var isActive = string.Equals(currentLang, lang.Code, StringComparison.OrdinalIgnoreCase);
+            var ariaLabel = lang.Code == "hi"
+                ? L["Switch language to Hindi"].Value
+                : L["Switch language to English"].Value;
+
+            <button type="submit"
+                    name="culture"
+                    value="@lang.Code"
+                    class="btn @(isActive ? "btn-primary" : "btn-outline-secondary")"
+                    aria-pressed="@(isActive ? "true" : "false")"
+                    aria-label="@ariaLabel">
+                @lang.NativeName
+            </button>
+        }
+    </div>
+</form>

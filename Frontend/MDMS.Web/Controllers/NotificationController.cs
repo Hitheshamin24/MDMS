@@ -1,8 +1,10 @@
+using MDMS.Web.Localization;
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Models.ViewModels;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -10,10 +12,12 @@ namespace MDMS.Web.Controllers;
 public class NotificationsController : Controller
 {
     private readonly IMdmsApiClient _apiClient;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public NotificationsController(IMdmsApiClient apiClient)
+    public NotificationsController(IMdmsApiClient apiClient, IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
+        _localizer = localizer;
     }
 
     public async Task<IActionResult> Index()
@@ -40,7 +44,7 @@ public class NotificationsController : Controller
     {
         var result = await _apiClient.PatchAsync<object>($"api/Notifications/{id}/read");
         if (!result.Succeeded)
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not mark notification as read.";
+            TempData["ErrorMessage"] = result.ErrorMessage ?? _localizer["Could not mark notification as read."].Value;
 
         return RedirectToAction(nameof(Index));
     }
@@ -51,8 +55,8 @@ public class NotificationsController : Controller
     {
         var result = await _apiClient.PatchAsync<object>("api/Notifications/me/read-all");
         TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
-            ? "All unread notifications marked as read."
-            : (result.ErrorMessage ?? "Could not update notifications.");
+            ? _localizer["All unread notifications marked as read."].Value
+            : (result.ErrorMessage ?? _localizer["Could not update notifications."].Value);
 
         return RedirectToAction(nameof(Index));
     }
@@ -66,8 +70,8 @@ public class NotificationsController : Controller
             new { EmailEnabled = emailEnabled, SmsEnabled = smsEnabled });
 
         TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
-            ? "Notification preferences saved."
-            : (result.ErrorMessage ?? "Could not save preferences.");
+            ? _localizer["Notification preferences saved."].Value
+            : (result.ErrorMessage ?? _localizer["Could not save preferences."].Value);
 
         return RedirectToAction(nameof(Index));
     }

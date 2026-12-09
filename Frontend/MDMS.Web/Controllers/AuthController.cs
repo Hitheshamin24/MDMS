@@ -1,17 +1,21 @@
+using MDMS.Web.Localization;
 using MDMS.Web.Models.Auth;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
 public class AuthController : Controller
 {
     private readonly IMdmsApiClient _apiClient;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public AuthController(IMdmsApiClient apiClient)
+    public AuthController(IMdmsApiClient apiClient, IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
+        _localizer = localizer;
     }
 
     [AllowAnonymous]
@@ -35,7 +39,7 @@ public class AuthController : Controller
         var result = await _apiClient.LoginAsync(model.Email.Trim(), model.Password);
         if (!result.Succeeded || result.LoginResponse is null || string.IsNullOrWhiteSpace(result.RefreshToken))
         {
-            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Invalid email or password.");
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? _localizer["Invalid email or password."]);
             return View(model);
         }
 
@@ -74,7 +78,7 @@ public class AuthController : Controller
         await _apiClient.PostAsync<object>("api/auth/request-password-setup", new { Email = model.Email.Trim() });
 
         ViewBag.StatusMessage =
-            "If an active account without a password matches that email, a password setup link has been sent.";
+            _localizer["If an active account without a password matches that email, a password setup link has been sent."].Value;
         return View(new RequestPasswordSetupViewModel());
     }
 
@@ -108,11 +112,11 @@ public class AuthController : Controller
 
         if (!result.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Password setup failed.");
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? _localizer["Password setup failed."]);
             return View(model);
         }
 
-        TempData["SuccessMessage"] = "Password set successfully. You can now sign in.";
+        TempData["SuccessMessage"] = _localizer["Password set successfully. You can now sign in."].Value;
         return RedirectToAction(nameof(Login));
     }
 
@@ -134,7 +138,7 @@ public class AuthController : Controller
         await _apiClient.PostAsync<object>("api/auth/forgot-password", new { Email = model.Email.Trim() });
 
         ViewBag.StatusMessage =
-            "If an active account matches that email, password reset instructions have been sent.";
+            _localizer["If an active account matches that email, password reset instructions have been sent."].Value;
         return View(new ForgotPasswordViewModel());
     }
 
@@ -168,11 +172,11 @@ public class AuthController : Controller
 
         if (!result.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Password reset failed.");
+            ModelState.AddModelError(string.Empty, result.ErrorMessage ?? _localizer["Password reset failed."]);
             return View(model);
         }
 
-        TempData["SuccessMessage"] = "Password reset successfully. Please sign in with your new password.";
+        TempData["SuccessMessage"] = _localizer["Password reset successfully. Please sign in with your new password."].Value;
         return RedirectToAction(nameof(Login));
     }
 

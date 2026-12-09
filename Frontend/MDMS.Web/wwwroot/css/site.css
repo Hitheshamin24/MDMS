@@ -230,3 +230,14 @@ body {
 .validation-summary-valid {
     display: none;
 }
+
+.language-switcher {
+    display: inline-flex;
+    align-items: center;
+}
+
+.language-switcher .btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    line-height: 1.3;
+}

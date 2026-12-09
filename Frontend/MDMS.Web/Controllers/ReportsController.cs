@@ -1,9 +1,11 @@
 using System.Globalization;
+using MDMS.Web.Localization;
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Models.ViewModels;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -11,10 +13,12 @@ namespace MDMS.Web.Controllers;
 public class ReportsController : Controller
 {
     private readonly IMdmsApiClient _apiClient;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public ReportsController(IMdmsApiClient apiClient)
+    public ReportsController(IMdmsApiClient apiClient, IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
+        _localizer = localizer;
     }
 
     public async Task<IActionResult> Index(
@@ -141,7 +145,7 @@ public class ReportsController : Controller
     {
         var file = await _apiClient.GetFileAsync(endpoint, defaultFileName);
         if (!file.Succeeded)
-            return StatusCode((int)file.StatusCode, file.ErrorMessage ?? "Export failed.");
+            return StatusCode((int)file.StatusCode, file.ErrorMessage ?? _localizer["Export failed."].Value);
 
         return File(file.Bytes, file.ContentType, file.FileName);
     }

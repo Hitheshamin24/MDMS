@@ -1,7 +1,7 @@
 @model List<MDMS.Web.Models.DTOs.AuditLogDto>
 
 @{
-    ViewData["Title"] = "Audit Logs";
+    ViewData["Title"] = L["Audit Logs"];
 
     var successCount = Model.Count(x =>
         x.Status.Equals("Success", StringComparison.OrdinalIgnoreCase));
@@ -13,14 +13,14 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-1">Audit Logs</h2>
+            <h2 class="fw-bold mb-1">@L["Audit Logs"]</h2>
             <p class="text-muted mb-0">
-                Track user activities and system operations.
+                @L["Track user activities and system operations."]
             </p>
         </div>
 
         <span class="badge bg-primary fs-6">
-            Total Logs: @Model.Count
+            @L["Total Logs: {0}", Model.Count]
         </span>
     </div>
 
@@ -28,7 +28,7 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Total Activities</p>
+                    <p class="text-muted mb-1">@L["Total Activities"]</p>
                     <h3 class="fw-bold mb-0">@Model.Count</h3>
                 </div>
             </div>
@@ -37,7 +37,7 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Successful</p>
+                    <p class="text-muted mb-1">@L["Successful"]</p>
                     <h3 class="fw-bold text-success mb-0">@successCount</h3>
                 </div>
             </div>
@@ -46,7 +46,7 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Failed</p>
+                    <p class="text-muted mb-1">@L["Failed"]</p>
                     <h3 class="fw-bold text-danger mb-0">@failedCount</h3>
                 </div>
             </div>
@@ -59,11 +59,11 @@
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th>User</th>
-                            <th>Action</th>
-                            <th>Resource</th>
-                            <th>Status</th>
-                            <th>Date & Time</th>
+                            <th>@L["User"]</th>
+                            <th>@L["Action"]</th>
+                            <th>@L["Resource"]</th>
+                            <th>@L["Status"]</th>
+                            <th>@L["Date & Time"]</th>
                         </tr>
                     </thead>
 
@@ -89,11 +89,11 @@
                                     <td>
                                         @if (log.Status.Equals("Success", StringComparison.OrdinalIgnoreCase))
                                         {
-                                            <span class="badge bg-success">Success</span>
+                                            <span class="badge bg-success">@L["Success"]</span>
                                         }
                                         else if (log.Status.Equals("Failed", StringComparison.OrdinalIgnoreCase))
                                         {
-                                            <span class="badge bg-danger">Failed</span>
+                                            <span class="badge bg-danger">@L["Failed"]</span>
                                         }
                                         else
                                         {
@@ -112,7 +112,7 @@
                         {
                             <tr>
                                 <td colspan="5" class="text-center text-muted py-4">
-                                    No audit logs found.
+                                    @L["No audit logs found."]
                                 </td>
                             </tr>
                         }

@@ -1,8 +1,10 @@
+using MDMS.Web.Localization;
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Models.ViewModels;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -10,10 +12,12 @@ namespace MDMS.Web.Controllers;
 public class MeterCommandsController : Controller
 {
     private readonly IMdmsApiClient _apiClient;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public MeterCommandsController(IMdmsApiClient apiClient)
+    public MeterCommandsController(IMdmsApiClient apiClient, IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
+        _localizer = localizer;
     }
 
     public async Task<IActionResult> Index(Guid? requestId = null)
@@ -55,7 +59,7 @@ public class MeterCommandsController : Controller
     {
         if (meterIds is null || meterIds.Count == 0)
         {
-            TempData["ErrorMessage"] = "Please select at least one meter before submitting a bulk command.";
+            TempData["ErrorMessage"] = _localizer["Please select at least one meter before submitting a bulk command."].Value;
             return RedirectToAction(nameof(Index));
         }
 
@@ -69,7 +73,7 @@ public class MeterCommandsController : Controller
 
         if (!result.Succeeded || result.Data is null)
         {
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Failed to create bulk meter command.";
+            TempData["ErrorMessage"] = result.ErrorMessage ?? _localizer["Failed to create bulk meter command."].Value;
             return RedirectToAction(nameof(Index));
         }
 

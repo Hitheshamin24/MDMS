@@ -1,8 +1,7 @@
-
 @model List<MDMS.Web.Models.DTOs.UserDto>
 
 @{
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = L["Users"];
 
     var customers = Model.Count(u => u.Role == 1);
     var zoneAdmins = Model.Count(u => u.Role == 2);
@@ -12,8 +11,8 @@
 <div class="container-fluid py-4">
 
     <div class="mb-4">
-        <h2 class="fw-bold">Users Management</h2>
-        <p class="text-muted">View registered customers and system administrators.</p>
+        <h2 class="fw-bold">@L["Users Management"]</h2>
+        <p class="text-muted">@L["View registered customers and system administrators."]</p>
     </div>
 
     <!-- Summary Cards -->
@@ -22,7 +21,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Total Users</p>
+                    <p class="text-muted mb-2">@L["Total Users"]</p>
                     <h2 class="fw-bold">@Model.Count</h2>
                 </div>
             </div>
@@ -31,7 +30,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Customers</p>
+                    <p class="text-muted mb-2">@L["Customers"]</p>
                     <h2 class="fw-bold">@customers</h2>
                 </div>
             </div>
@@ -40,7 +39,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Zone Admins</p>
+                    <p class="text-muted mb-2">@L["Zone Admins"]</p>
                     <h2 class="fw-bold">@zoneAdmins</h2>
                 </div>
             </div>
@@ -49,7 +48,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Enterprise Admins</p>
+                    <p class="text-muted mb-2">@L["Enterprise Admins"]</p>
                     <h2 class="fw-bold">@enterpriseAdmins</h2>
                 </div>
             </div>
@@ -60,19 +59,19 @@
     <!-- Users Table -->
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-bold">All Users</h5>
+            <h5 class="mb-0 fw-bold">@L["All Users"]</h5>
         </div>
 
         <div class="card-body p-0 table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Zone</th>
-                        <th>Role</th>
-                        <th>Status</th>
+                        <th>@L["Name"]</th>
+                        <th>@L["Email"]</th>
+                        <th>@L["Phone"]</th>
+                        <th>@L["Zone"]</th>
+                        <th>@L["Role"]</th>
+                        <th>@L["Status"]</th>
                     </tr>
                 </thead>
 
@@ -87,15 +86,15 @@
                             <td>
                                 @(user.Role switch
                                 {
-                                    1 => "Customer",
-                                    2 => "Zone Admin",
-                                    3 => "Enterprise Admin",
-                                    _ => "Unknown"
+                                    1 => L["Customer"],
+                                    2 => L["Zone Admin"],
+                                    3 => L["Enterprise Admin"],
+                                    _ => L["Unknown"]
                                 })
                             </td>
                             <td>
                                 <span class="badge @(user.Status == 1 ? "bg-success" : "bg-secondary")">
-                                    @(user.Status == 1 ? "Active" : "Inactive")
+                                    @(user.Status == 1 ? L["Active"] : L["Inactive"])
                                 </span>
                             </td>
                         </tr>
@@ -105,7 +104,7 @@
                     {
                         <tr>
                             <td colspan="6" class="text-center text-muted py-4">
-                                No users found.
+                                @L["No users found."]
                             </td>
                         </tr>
                     }

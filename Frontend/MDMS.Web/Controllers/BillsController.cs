@@ -1,8 +1,10 @@
+using MDMS.Web.Localization;
 using MDMS.Web.Models.DTOs;
 using MDMS.Web.Models.ViewModels;
 using MDMS.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -10,10 +12,12 @@ namespace MDMS.Web.Controllers;
 public class BillsController : Controller
 {
     private readonly IMdmsApiClient _apiClient;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public BillsController(IMdmsApiClient apiClient)
+    public BillsController(IMdmsApiClient apiClient, IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
+        _localizer = localizer;
     }
 
     public async Task<IActionResult> Index()
@@ -49,7 +53,7 @@ public class BillsController : Controller
         var result = await _apiClient.PostAsync<GenerateBillsResponseDto>("api/billing/generate", payload);
         if (!result.Succeeded || result.Data is null)
         {
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not generate bills.";
+            TempData["ErrorMessage"] = result.ErrorMessage ?? _localizer["Could not generate bills."].Value;
             return RedirectToAction(nameof(Index));
         }
 
@@ -79,7 +83,7 @@ public class BillsController : Controller
 
         if (!result.Succeeded || result.Data is null)
         {
-            TempData["ErrorMessage"] = result.ErrorMessage ?? "Payment request failed.";
+            TempData["ErrorMessage"] = result.ErrorMessage ?? _localizer["Payment request failed."].Value;
             return RedirectToAction(nameof(Index));
         }
 
@@ -96,7 +100,7 @@ public class BillsController : Controller
         var bill = await _apiClient.GetAsync<BillDto>($"api/Bills/{id}");
         if (bill is null)
         {
-            TempData["ErrorMessage"] = "Bill not found.";
+            TempData["ErrorMessage"] = _localizer["Bill not found."].Value;
             return RedirectToAction(nameof(Index));
         }
 
@@ -114,7 +118,7 @@ public class BillsController : Controller
     {
         var file = await _apiClient.GetFileAsync($"api/reports/bill/{id}/pdf", $"bill-{id}.pdf");
         if (!file.Succeeded)
-            return StatusCode((int)file.StatusCode, file.ErrorMessage ?? "Could not generate bill PDF.");
+            return StatusCode((int)file.StatusCode, file.ErrorMessage ?? _localizer["Could not generate bill PDF."].Value);
 
         return File(file.Bytes, file.ContentType, file.FileName);
     }
